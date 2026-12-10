@@ -53,6 +53,7 @@ workflow 3 (end-to-end journeys) · 63 marked `critical`.
 | 8 | `run_tests_for_changes.py` crashed in a repository without commits | unusable on fresh clone/init | falls back to the index |
 | 9 | Production settings forced secure cookies with no override | admin/dashboard login impossible on the local HTTP stack | `DJANGO_SECURE_COOKIES` (default true) |
 | 10 | Several test-infrastructure issues (freezegun vs throttle timer, `select_for_update` + `select_related` on PostgreSQL, enum name collisions in the schema) | test/schema failures | fixed at source (see git history once committed) |
+| 11 | Found by the first GitHub run: the CI notify job ran `python -m qa.cli` without installing anything, so the `defusedxml` import (fix #4) crashed it and no alert e-mail was sent | alerting silently broken in CI | `requirements-qa.txt` installed by the notify job (and included by `requirements.txt`); `tests/unit/test_qa_dependencies.py` checks every third-party import in `qa/` and the install step |
 
 Observation from the regression drill: with service-level slot validation removed, the
 database partial unique index still rejected the double booking (409) — the defence-in-depth

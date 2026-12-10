@@ -260,6 +260,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-qa.txt
+
+      # The qa package needs no Django, only its own small dependency list.
+      - name: Install QA alert dependencies
+        run: pip install -r requirements-qa.txt
 
       - name: Download test reports
         uses: actions/download-artifact@v4
@@ -329,8 +335,9 @@ jobs:
             --state-file .qa-state/alert-state.json --dedup-hours 24 \
             "${stages[@]}" "${extra[@]}"
 
+      # Nothing to save until a failure alert has been sent (avoids a "path does not exist" warning).
       - name: Save alert de-duplication state
-        if: ${{ always() }}
+        if: ${{ always() && hashFiles('.qa-state/alert-state.json') != '' }}
         uses: actions/cache/save@v4
         with:
           path: .qa-state

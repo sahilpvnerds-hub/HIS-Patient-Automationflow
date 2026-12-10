@@ -1,0 +1,4 @@
+# Dependencies of the framework-free `qa` package (reporting, alert e-mails, `python -m qa.cli`).
+# The CI notify job installs only this file; requirements.txt includes it for the app and tests.
+# Every third-party import under qa/ must be listed here (enforced by tests/unit/test_qa_dependencies.py).
+defusedxml==0.7.1
