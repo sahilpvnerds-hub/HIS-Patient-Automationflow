@@ -1,0 +1,57 @@
+# Local stack: PostgreSQL + API + Mailpit (catches every e-mail; UI at http://localhost:8025).
+# Usage:  docker compose up --build
+# Host ports can be changed with WEB_PORT / MAILPIT_UI_PORT / MAILPIT_SMTP_PORT.
+# Values come from .env (copy .env.example). Nothing secret is hard-coded here.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-his_patient_flow}
+      POSTGRES_USER: ${POSTGRES_USER:-his_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"     # web UI / API
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"   # SMTP
+
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,web
+      DJANGO_SECURE_SSL_REDIRECT: "false"   # plain HTTP locally; keep true behind TLS
+      DJANGO_SECURE_COOKIES: "false"
+      DJANGO_HSTS_SECONDS: "0"
+      POSTGRES_DB: ${POSTGRES_DB:-his_patient_flow}
+      POSTGRES_USER: ${POSTGRES_USER:-his_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USE_TLS: "false"
+      ALERT_EMAIL_FROM: ${ALERT_EMAIL_FROM:-his-qa@example.test}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-qa-team@example.test}
+      GITHUB_REPOSITORY: ${GITHUB_REPOSITORY:-}
+    ports:
+      - "${WEB_PORT:-8000}:8000"
+    volumes:
+      - media:/app/media
+
+volumes:
+  pgdata:
+  media:

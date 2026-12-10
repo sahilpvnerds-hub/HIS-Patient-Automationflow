@@ -1,0 +1,12 @@
+# Development, testing and code-quality tooling
+-r requirements.txt
+pytest==9.2.0
+pytest-django==4.14.0
+pytest-cov==7.1.0
+pytest-html==4.2.0
+coverage==7.18.0
+factory-boy==3.3.3
+freezegun==1.5.5
+ruff==0.17.6
+black==26.12.0
+bandit==1.9.4

@@ -1,0 +1,48 @@
+[project]
+name = "his-patient-flow"
+version = "1.0.0"
+description = "Hospital Patient Flow Automation & Code Quality Monitoring (sample HIS)"
+requires-python = ">=3.12"
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+extend-exclude = '''
+/(
+    \.venv
+  | migrations
+  | reports
+)/
+'''
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["migrations", ".venv", "reports"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "C4", "SIM", "RUF"]
+ignore = [
+    "RUF012", # mutable class attributes are idiomatic in Django/DRF (Meta.fields etc.)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S311", "E501"]  # long XML/JSON fixture strings
+"scripts/**" = ["S603", "S607"]
+"scripts/build_postman_collection.py" = ["S603", "S607", "E501"]  # embedded Postman JS snippets
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config", "qa", "tests"]
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv", "reports"]
+
+[tool.coverage.run]
+source = ["apps", "qa"]
+branch = true
+omit = ["*/migrations/*", "*/tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "raise NotImplementedError"]

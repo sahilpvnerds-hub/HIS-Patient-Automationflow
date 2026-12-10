@@ -1,0 +1,346 @@
+# HIS Patient Flow - continuous integration & QA alerting.
+#
+# Runs on every push, pull request and merge-queue build. It NEVER deploys: a green run only
+# means the change may be reviewed/merged. Any failing stage fails the workflow (and therefore
+# the required status check), shows the failing tests in the job summary and annotations,
+# and e-mails the QA team (de-duplicated) through SMTP credentials held in GitHub Secrets.
+name: Django CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHON_VERSION: "3.12"
+  DJANGO_SETTINGS_MODULE: config.settings.test
+  # Throwaway, CI-only key: the test settings never touch real data.
+  DJANGO_SECRET_KEY: ci-only-insecure-key-${{ github.run_id }}
+  COVERAGE_MIN: "85"
+
+jobs:
+  # ---------------------------------------------------------------------------------------
+  quality:
+    name: Code quality & Django checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_ENGINE: sqlite
+    outputs:
+      install: ${{ steps.install.outcome }}
+      django_check: ${{ steps.django_check.outcome }}
+      migrations: ${{ steps.migrations.outcome }}
+      ruff: ${{ steps.ruff.outcome }}
+      black: ${{ steps.black.outcome }}
+      bandit: ${{ steps.bandit.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        id: install
+        run: pip install -r requirements-dev.txt
+
+      # Every check below runs even if an earlier one failed, so one run reports everything.
+      - name: Django system check
+        id: django_check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python manage.py check --fail-level WARNING
+
+      - name: Migrations check (no missing migrations)
+        id: migrations
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Ruff lint
+        id: ruff
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: ruff check . --output-format github
+
+      - name: Black formatting
+        id: black
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: black --check --diff .
+
+      - name: Bandit security scan
+        id: bandit
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          mkdir -p reports
+          bandit -c pyproject.toml -r apps config qa -f json -o reports/bandit.json || status=$?
+          bandit -c pyproject.toml -r apps config qa -f screen || true
+          exit "${status:-0}"
+
+      - name: OpenAPI schema is valid
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python manage.py spectacular --file reports/openapi.yaml --validate --fail-on-warn
+
+      - name: Upload quality reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-reports
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------
+  tests:
+    name: Automated tests (PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: his_test
+          POSTGRES_USER: his_ci
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U his_ci -d his_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_DB: his_test
+      POSTGRES_USER: his_ci
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      QA_INGEST_URL: ${{ secrets.QA_INGEST_URL }}
+    outputs:
+      migrate: ${{ steps.migrate.outcome }}
+      api: ${{ steps.api.outcome }}
+      workflow: ${{ steps.workflow.outcome }}
+      security: ${{ steps.security.outcome }}
+      unit: ${{ steps.unit.outcome }}
+      coverage: ${{ steps.coverage.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        id: install
+        run: pip install -r requirements-dev.txt
+
+      - name: Apply migrations to a clean database
+        id: migrate
+        run: |
+          DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py migrate --noinput
+          DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py migrate --check
+
+      - name: Pytest - API & functional tests
+        id: api
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: >
+          pytest tests/api -p no:cacheprovider
+          --cov --cov-branch --cov-report=
+          --junitxml=reports/junit-api.xml
+          --html=reports/html/api.html --self-contained-html
+
+      - name: Pytest - workflow & integration tests
+        id: workflow
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: >
+          pytest tests/workflow tests/integration -p no:cacheprovider
+          --cov --cov-branch --cov-append --cov-report=
+          --junitxml=reports/junit-workflow.xml
+          --html=reports/html/workflow.html --self-contained-html
+
+      - name: Pytest - security tests
+        id: security
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: >
+          pytest tests/security -p no:cacheprovider
+          --cov --cov-branch --cov-append --cov-report=
+          --junitxml=reports/junit-security.xml
+          --html=reports/html/security.html --self-contained-html
+
+      - name: Pytest - unit tests
+        id: unit
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: >
+          pytest tests/unit -p no:cacheprovider
+          --cov --cov-branch --cov-append --cov-report=
+          --junitxml=reports/junit-unit.xml
+          --html=reports/html/unit.html --self-contained-html
+
+      - name: Coverage report (minimum ${{ env.COVERAGE_MIN }}%)
+        id: coverage
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          coverage xml -o reports/coverage.xml
+          coverage html -d reports/htmlcov
+          coverage report --skip-covered --fail-under="${COVERAGE_MIN}"
+
+      - name: Test summary & failure annotations
+        if: ${{ !cancelled() }}
+        env:
+          S_MIGRATE: ${{ steps.migrate.outcome }}
+          S_API: ${{ steps.api.outcome }}
+          S_WORKFLOW: ${{ steps.workflow.outcome }}
+          S_SECURITY: ${{ steps.security.outcome }}
+          S_UNIT: ${{ steps.unit.outcome }}
+          S_COVERAGE: ${{ steps.coverage.outcome }}
+        run: >
+          python -m qa.cli summary --annotate
+          --junit "reports/junit-*.xml" --coverage reports/coverage.xml --out-dir reports
+          --stage "Database Migrations=${S_MIGRATE}"
+          --stage "API Tests=${S_API}"
+          --stage "Workflow Tests=${S_WORKFLOW}"
+          --stage "Security Tests=${S_SECURITY}"
+          --stage "Unit Tests=${S_UNIT}"
+          --stage "Coverage Threshold=${S_COVERAGE}"
+
+      - name: Publish results to QA dashboard (optional)
+        if: ${{ !cancelled() && env.QA_INGEST_URL != '' }}
+        continue-on-error: true
+        env:
+          QA_INGEST_TOKEN: ${{ secrets.QA_INGEST_TOKEN }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          args=()
+          for f in reports/junit-*.xml; do args+=(-F "junit=@$f"); done
+          curl --fail --silent --show-error -X POST "$QA_INGEST_URL" \
+            -H "X-QA-Token: $QA_INGEST_TOKEN" "${args[@]}" \
+            -F "coverage=@reports/coverage.xml" \
+            --form-string "branch=$BRANCH" --form-string "commit=$GITHUB_SHA" \
+            --form-string "author=$GITHUB_ACTOR" --form-string "run_url=$RUN_URL"
+
+      - name: Upload test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: reports/
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------
+  docker:
+    name: Docker image build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      build: ${{ steps.build.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image (not pushed - no automatic deployment)
+        id: build
+        run: docker build --tag his-patient-flow:ci-${{ github.sha }} .
+
+  # ---------------------------------------------------------------------------------------
+  notify:
+    name: QA e-mail alert
+    needs: [quality, tests, docker]
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Download test reports
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: test-reports
+          path: reports
+
+      - name: Restore alert de-duplication state
+        uses: actions/cache/restore@v4
+        with:
+          path: .qa-state
+          key: qa-alert-state-${{ github.head_ref || github.ref_name }}-${{ github.run_id }}
+          restore-keys: qa-alert-state-${{ github.head_ref || github.ref_name }}-
+
+      - name: Send QA alert e-mail
+        env:
+          # SMTP credentials live only in GitHub Secrets - never in the repository.
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_USE_TLS: ${{ secrets.SMTP_USE_TLS }}
+          SMTP_USE_SSL: ${{ secrets.SMTP_USE_SSL }}
+          ALERT_EMAIL_FROM: ${{ secrets.ALERT_EMAIL_FROM }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          ALERT_SEND_SUCCESS: ${{ vars.ALERT_SEND_SUCCESS }}
+          COMMIT_AUTHOR: ${{ github.event.head_commit.author.name || github.event.pull_request.user.login || github.actor }}
+          S_INSTALL: ${{ needs.quality.outputs.install }}
+          S_CHECK: ${{ needs.quality.outputs.django_check }}
+          S_MIGRATIONS: ${{ needs.quality.outputs.migrations }}
+          S_RUFF: ${{ needs.quality.outputs.ruff }}
+          S_BLACK: ${{ needs.quality.outputs.black }}
+          S_BANDIT: ${{ needs.quality.outputs.bandit }}
+          S_MIGRATE: ${{ needs.tests.outputs.migrate }}
+          S_API: ${{ needs.tests.outputs.api }}
+          S_WORKFLOW: ${{ needs.tests.outputs.workflow }}
+          S_SECURITY: ${{ needs.tests.outputs.security }}
+          S_UNIT: ${{ needs.tests.outputs.unit }}
+          S_COVERAGE: ${{ needs.tests.outputs.coverage }}
+          S_DOCKER: ${{ needs.docker.outputs.build }}
+          R_QUALITY: ${{ needs.quality.result }}
+          R_TESTS: ${{ needs.tests.result }}
+          R_DOCKER: ${{ needs.docker.result }}
+        run: |
+          # A job that failed before reporting step outcomes is still reported as a failed stage.
+          stage() { echo "--stage"; echo "$1=${2:-$3}"; }
+          mapfile -t stages < <(
+            stage "Dependency Install" "$S_INSTALL" "$R_QUALITY"
+            stage "Django System Check" "$S_CHECK" "$R_QUALITY"
+            stage "Migrations Check" "$S_MIGRATIONS" "$R_QUALITY"
+            stage "Ruff Lint" "$S_RUFF" "$R_QUALITY"
+            stage "Black Formatting" "$S_BLACK" "$R_QUALITY"
+            stage "Bandit Security Scan" "$S_BANDIT" "$R_QUALITY"
+            stage "Database Migrations" "$S_MIGRATE" "$R_TESTS"
+            stage "API Tests" "$S_API" "$R_TESTS"
+            stage "Workflow Tests" "$S_WORKFLOW" "$R_TESTS"
+            stage "Security Tests" "$S_SECURITY" "$R_TESTS"
+            stage "Unit Tests" "$S_UNIT" "$R_TESTS"
+            stage "Coverage Threshold" "$S_COVERAGE" "$R_TESTS"
+            stage "Docker Build" "$S_DOCKER" "$R_DOCKER"
+          )
+          extra=()
+          if [ "${ALERT_SEND_SUCCESS,,}" = "true" ]; then extra+=(--send-success); fi
+          python -m qa.cli alert \
+            --junit "reports/junit-*.xml" --coverage reports/coverage.xml --out-dir reports \
+            --state-file .qa-state/alert-state.json --dedup-hours 24 \
+            "${stages[@]}" "${extra[@]}"
+
+      - name: Save alert de-duplication state
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .qa-state
+          key: qa-alert-state-${{ github.head_ref || github.ref_name }}-${{ github.run_id }}
+
+      - name: Upload alert e-mail copy
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-alert
+          path: reports/alert-email.*
+          if-no-files-found: ignore
+          retention-days: 30

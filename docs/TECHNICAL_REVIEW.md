@@ -1,0 +1,99 @@
+# Technical Review — HIS Patient Flow
+
+Review date: 2026-12-10. Every result below was produced by an actual run on this date; anything
+not executed is listed under **Not yet verified**.
+
+## 1. Scope delivered
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| 8 domain modules + accounts, workflow, notifications, QA dashboard | Done | `apps/*`, 107 API operations in the OpenAPI schema |
+| Central workflow engine (validated transitions, history, transactions, duplicate prevention) | Done | `apps/workflow/services.py`; state-machine, rollback and concurrency tests |
+| Consistent JSON envelope, versioned `/api/v1/`, auth, RBAC, pagination/filter/search, logging | Done | `apps/common/*`; security + API suites |
+| Swagger / ReDoc / OpenAPI | Done | `manage.py spectacular --validate --fail-on-warn` → 0 warnings |
+| Test suite (API, functional, workflow, integration, security, unit, regression) | Done | 504 tests, 96 % branch coverage |
+| GitHub Actions CI (quality, migrations, lint, format, security, tests, coverage, report, docker) | Written & linted | `actionlint` + shellcheck clean; **not yet run on GitHub** |
+| QA e-mail alerts with de-duplication, history, secrets-only credentials | Done | Delivered to Mailpit over SMTP; dedup verified |
+| QA dashboard (HTML + API) | Done | `/qa/`, `/api/v1/qa/*`; populated from real runs in Docker |
+| Docker / Compose | Done | Image builds; stack healthy; `check --deploy` clean with production defaults |
+| Postman collection | Done | 48 requests replayed against the Docker stack: 48/48 |
+| README with examples, architecture doc, this review | Done | examples captured from the running stack |
+
+## 2. Verification results
+
+| Check | Result |
+|---|---|
+| `pytest tests` (PostgreSQL 16) | **504 passed**, 0 failed, 0 warnings, ~2 min |
+| Coverage (`apps`, `qa`, branch) | **96 %** (4 472 statements, 125 missed); CI gate set at 85 % |
+| `manage.py check` / `makemigrations --check` | clean / no changes |
+| Ruff · Black · Bandit | all clean (Bandit: 0 issues; 3 justified `nosec` annotations) |
+| OpenAPI validation | 0 errors, 0 warnings |
+| `actionlint` (incl. shellcheck) on `django-ci.yml`; shellcheck on shell scripts | clean |
+| `scripts/run_qa.py` (local replica of CI) | all stages passed |
+| Docker: build, migrate, health, seed, prod-mode static files, Swagger | passed |
+| `check --deploy` with production defaults | no issues |
+| Real SMTP delivery | test e-mail (API + command) and failure alerts delivered to Mailpit and verified through its API |
+| Failure detection → alert | a deliberately injected regression (booking validation removed) produced 12 failing tests; one alert e-mail with module, test id, error, branch, commit, developer and workflow link; the identical repeat was suppressed as a duplicate |
+| Postman journey (registration → discharge + 9 negative checks) | 48/48 status/envelope checks passed against Docker |
+
+Test distribution: API/functional 254 · security 137 · unit 94 · integration 18 ·
+workflow 3 (end-to-end journeys) · 63 marked `critical`.
+
+## 3. Defects found and fixed during this work
+
+| # | Defect | Impact | Fix / regression test |
+|---|---|---|---|
+| 1 | Lower-case codes were normalised **after** field validation, so `g43.9` ICD codes were rejected and a duplicate lower-case medicine/lab code bypassed the unique check (500 IntegrityError) | wrong 400s; 500 on duplicate | `UppercaseCodeMixin` runs before validation; `test_duplicate_code_case_insensitive_is_400_not_500` |
+| 2 | Unrouted HTTP methods (e.g. `DELETE /patients/{id}/`) returned 403 instead of 405 | misleading clients | `RolePermission` defers to DRF for unrouted methods; `test_method_not_allowed_is_enveloped` |
+| 3 | Unmatched `/api/` URLs returned Django's HTML 404 | broke the JSON contract | `handler404`/`handler500` return the envelope on API paths |
+| 4 | Uploaded JUnit/coverage XML parsed with `xml.etree` (comment claimed "trusted") | XML bomb / XXE via the ingest API | `defusedxml`; coverage upload size limit; billion-laughs + XXE tests |
+| 5 | Test assertion messages contained full response bodies | alert e-mails and CI annotations carried whole (fake) patient records | concise helper messages (status, message, error code, field names) |
+| 6 | QA CLI crashed with `UnicodeEncodeError` on Windows (cp1252) consoles | local `run_qa.py` summary failed | output streams use `errors="replace"`; cp1252 subprocess test |
+| 7 | Postman collection URLs lost their trailing slash | every request would hit a redirect/404 | generator keeps the trailing segment; every route resolved against Django's URLconf |
+| 8 | `run_tests_for_changes.py` crashed in a repository without commits | unusable on fresh clone/init | falls back to the index |
+| 9 | Production settings forced secure cookies with no override | admin/dashboard login impossible on the local HTTP stack | `DJANGO_SECURE_COOKIES` (default true) |
+| 10 | Several test-infrastructure issues (freezegun vs throttle timer, `select_for_update` + `select_related` on PostgreSQL, enum name collisions in the schema) | test/schema failures | fixed at source (see git history once committed) |
+
+Observation from the regression drill: with service-level slot validation removed, the
+database partial unique index still rejected the double booking (409) — the defence-in-depth
+works as intended.
+
+## 4. Not yet verified (needs your action)
+
+1. **GitHub Actions has not run on GitHub.** The repository is initialised locally but nothing is
+   committed or pushed, and `gh` is not authenticated. After `gh auth login`, push to a new
+   repository, add the secrets listed in the README, and run
+   `scripts/setup_branch_protection.sh`. Then push a branch with a deliberately failing test to
+   confirm that the run goes red, annotations appear, the merge is blocked and the e-mail arrives.
+2. **Delivery through a real SMTP provider** (Gmail/SES/SendGrid…) has not been tested. Mailpit
+   and an in-process SMTP server prove the protocol path, including AUTH, but not provider
+   TLS/auth specifics. Use `python manage.py send_test_email --to <you>` with test credentials
+   in `.env`, or trigger the CI notify job.
+3. **The Postman collection's JavaScript assertions** have not been executed by newman/Postman.
+   Fetching `newman` through `npx` was not approved in this session. The collection's requests,
+   variable chaining and expected status codes were replayed by a Python runner (48/48).
+4. **Python 3.12.** Local runs used Python 3.14; CI pins 3.12. The pinned dependencies support
+   3.12, but the first CI run is the real confirmation.
+
+## 5. Risks and recommendations (production readiness)
+
+| Area | Finding | Recommendation |
+|---|---|---|
+| Throttling | No `CACHES` configured → per-process local-memory counters; the login limit multiplies by the gunicorn worker count and resets on restart | Configure Redis as the default cache in production |
+| PHI protection | No field-level encryption; read access is not audit-logged (only writes go into `ActivityLog`) | Add read-access audit logging for clinical records; encrypt the DB volume / sensitive fields; define a retention policy |
+| Lab report files | Stored on a local media volume, validated by magic bytes and size only | Object storage with private ACLs, signed URLs and malware scanning |
+| Authentication | Password + JWT only | MFA for staff; shorter refresh lifetime for privileged roles; account lockout alerts |
+| Supply chain | Actions pinned to major tags (`@v4`); Mailpit image `latest` | Pin actions to commit SHAs (Dependabot); pin image digests |
+| Alert dedup in CI | Based on `actions/cache` — best-effort (entries expire after 7 days unused; concurrent runs can race) | Acceptable for alert noise control; use the dashboard's DB dedup if strict guarantees are needed |
+| Time zone | `TIME_ZONE` defaults to UTC, and check-in/availability use the server date | Set `TIME_ZONE` to the hospital's zone |
+| Scope | Outpatient visit flow only: no admissions/beds/wards, insurance claims or pharmacy dispensing | Extend through the same workflow engine (new stages + transitions) |
+| E-mail | Sent synchronously | Fine for CI alerts; use a task queue if the app starts mailing patients |
+
+## 6. Conclusion
+
+The codebase meets the functional, quality and security requirements that could be checked
+locally. All 504 tests pass at 96 % branch coverage, all static checks are clean, and the
+Docker stack runs the complete journey end to end. The alerting pipeline detected an injected
+regression and e-mailed it exactly once. The items in section 4 need GitHub access and real SMTP
+credentials and remain open until they are done. Section 5 lists what should be addressed
+before production use with real patient data.
