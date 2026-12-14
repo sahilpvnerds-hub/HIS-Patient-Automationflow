@@ -27,6 +27,15 @@ def _deliver(subject: str, text: str, html: str, recipients: list[str]) -> str |
     return None
 
 
+def deliver_email(subject: str, text: str, recipients: list[str], html: str = "") -> str | None:
+    """Public entry point used by the messaging workers (patient / security e-mails)."""
+    return _deliver(subject, text, html, recipients)
+
+
+def already_sent(fingerprint: str) -> bool:
+    return EmailNotificationLog.objects.filter(fingerprint=fingerprint, status=Status.SENT).exists()
+
+
 def is_duplicate(fingerprint: str) -> bool:
     window = timezone.now() - timedelta(hours=settings.ALERT_DEDUP_WINDOW_HOURS)
     return EmailNotificationLog.objects.filter(

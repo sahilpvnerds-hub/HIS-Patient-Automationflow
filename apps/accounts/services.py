@@ -71,6 +71,10 @@ def replace_schedules(doctor: DoctorProfile, schedules: list[dict]) -> DoctorPro
     _validate_schedules(schedules)
     doctor.schedules.all().delete()
     DoctorSchedule.objects.bulk_create(DoctorSchedule(doctor=doctor, **s) for s in schedules)
+    # bulk_create sends no post_save signal, so invalidate cached availability explicitly.
+    from apps.appointments.cache import invalidate_doctor
+
+    invalidate_doctor(doctor.pk)
     return doctor
 
 

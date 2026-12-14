@@ -3,6 +3,7 @@
 # Ordered: the first matching keyword wins (cross-cutting suites first).
 MODULE_RULES: list[tuple[tuple[str, ...], str]] = [
     (("security", "auth"), "Security & Access Control"),
+    (("messaging", "outbox", "caching", "cache_", "broker"), "Messaging & Caching"),
     (("workflow", "journey", "integration"), "Patient Workflow"),
     (("qa", "notification", "alert", "report"), "QA & Notifications"),
     (("appointment",), "Appointment Management"),

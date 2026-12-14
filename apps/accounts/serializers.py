@@ -1,7 +1,10 @@
-from rest_framework import serializers
+from django.conf import settings
+from rest_framework import exceptions, serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from apps.accounts import lockout
 from apps.accounts.models import DoctorLeave, DoctorProfile, DoctorSchedule, User
+from apps.messaging.events import SECURITY_LOGIN_LOCKED, publish_event
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -57,8 +60,34 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 
 
 class LoginSerializer(TokenObtainPairSerializer):
+    def _generic_failure(self) -> exceptions.AuthenticationFailed:
+        # FRD LOG-01: one generic message for wrong password, unknown, inactive or locked.
+        return exceptions.AuthenticationFailed(
+            self.error_messages["no_active_account"], "no_active_account"
+        )
+
     def validate(self, attrs):
-        data = super().validate(attrs)
+        username = str(attrs.get(self.username_field, "")).strip()
+        if lockout.is_locked(username):
+            raise self._generic_failure()
+        try:
+            data = super().validate(attrs)
+        except exceptions.AuthenticationFailed:
+            count = lockout.register_failure(username)
+            if count == settings.LOGIN_LOCKOUT_THRESHOLD:
+                request = self.context.get("request")
+                publish_event(
+                    SECURITY_LOGIN_LOCKED,
+                    {
+                        "source": "login",
+                        "username": username[:150],
+                        "failed_attempts": count,
+                        "lockout_minutes": settings.LOGIN_LOCKOUT_MINUTES,
+                        "client_ip": request.META.get("REMOTE_ADDR", "") if request else "",
+                    },
+                )
+            raise self._generic_failure() from None
+        lockout.reset(username)
         data["user"] = UserSerializer(self.user).data
         return data
 

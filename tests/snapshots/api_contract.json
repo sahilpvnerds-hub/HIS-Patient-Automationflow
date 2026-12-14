@@ -715,6 +715,8 @@
     },
     "EventTypeEnum": {
       "enum": [
+        "PATIENT_NOTIFICATION",
+        "SECURITY_ALERT",
         "SYSTEM",
         "TEST_EMAIL",
         "TEST_FAILURE",
@@ -1077,6 +1079,18 @@
         "sample_type"
       ]
     },
+    "LiveStats": {
+      "fields": [
+        "by_event",
+        "date",
+        "total"
+      ],
+      "required": [
+        "by_event",
+        "date",
+        "total"
+      ]
+    },
     "LoginRequest": {
       "fields": [
         "password",
@@ -1149,6 +1163,38 @@
         "OBSERVATION",
         "PLAN",
         "PROGRESS"
+      ]
+    },
+    "OutboxEvent": {
+      "fields": [
+        "attempts",
+        "created_at",
+        "event_id",
+        "id",
+        "last_error",
+        "next_attempt_at",
+        "payload",
+        "published_at",
+        "routing_key",
+        "status"
+      ],
+      "required": [
+        "attempts",
+        "created_at",
+        "event_id",
+        "id",
+        "last_error",
+        "next_attempt_at",
+        "payload",
+        "published_at",
+        "routing_key",
+        "status"
+      ]
+    },
+    "OutboxEventStatusEnum": {
+      "enum": [
+        "PENDING",
+        "PUBLISHED"
       ]
     },
     "PaginatedActivityLogList": {
@@ -1269,6 +1315,15 @@
       "required": []
     },
     "PaginatedMedicineList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedOutboxEventList": {
       "fields": [
         "data",
         "message",
@@ -2232,6 +2287,30 @@
       ]
     },
     "GET /api/v1/laboratory/tests/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/messaging/live-stats/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/messaging/outbox/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/messaging/outbox/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/messaging/status/": {
       "request": null,
       "responses": [
         "200"

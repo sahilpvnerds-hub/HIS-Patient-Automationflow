@@ -114,12 +114,32 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U his_ci -d his_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
+      # Real broker + cache for tests/integration/test_messaging_live.py (marker "broker").
+      rabbitmq:
+        image: rabbitmq:4-management-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: his_ci
+          RABBITMQ_DEFAULT_PASS: ci-only-password
+        ports: ["5672:5672"]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_port_connectivity"
+          --health-interval 10s --health-timeout 10s --health-retries 12
+      valkey:
+        image: valkey/valkey:8-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       POSTGRES_DB: his_test
       POSTGRES_USER: his_ci
       POSTGRES_PASSWORD: ci-only-password
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: "5432"
+      # Throw-away CI-only services, reachable only inside this runner.
+      RABBITMQ_URL: amqp://his_ci:ci-only-password@127.0.0.1:5672/%2F
+      VALKEY_URL: redis://127.0.0.1:6379/0
+      HIS_REQUIRE_BROKER: "1"   # live broker tests must run in CI, never silently skip
       QA_INGEST_URL: ${{ secrets.QA_INGEST_URL }}
     outputs:
       migrate: ${{ steps.migrate.outcome }}
@@ -156,7 +176,7 @@ jobs:
           --junitxml=reports/junit-api.xml
           --html=reports/html/api.html --self-contained-html
 
-      - name: Pytest - workflow & integration tests
+      - name: Pytest - workflow, integration & live RabbitMQ/Valkey tests
         id: workflow
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: >

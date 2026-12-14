@@ -15,9 +15,11 @@ class EmailNotificationLog(models.Model):
         TEST_SUCCESS = "TEST_SUCCESS", "Automated test success"
         TEST_EMAIL = "TEST_EMAIL", "SMTP configuration test"
         SYSTEM = "SYSTEM", "System notification"
+        PATIENT_NOTIFICATION = "PATIENT_NOTIFICATION", "Patient notification (worker)"
+        SECURITY_ALERT = "SECURITY_ALERT", "Security alert (worker)"
 
     event_type = models.CharField(max_length=20, choices=EventType.choices)
-    source = models.CharField(max_length=10, default="LOCAL")  # LOCAL / CI / APP
+    source = models.CharField(max_length=10, default="LOCAL")  # LOCAL / CI / APP / WORKER
     subject = models.CharField(max_length=255)
     recipients = models.TextField()
     body = models.TextField()

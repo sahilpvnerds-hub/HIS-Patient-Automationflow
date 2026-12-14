@@ -18,6 +18,7 @@ api_v1 = [
     path("discharges/", include("apps.discharges.urls")),
     path("workflow/", include("apps.workflow.urls")),
     path("notifications/", include("apps.notifications.urls")),
+    path("messaging/", include("apps.messaging.urls")),
     path("qa/", include("apps.qa_dashboard.urls.api")),
 ]
 

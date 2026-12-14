@@ -6,6 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 
 from apps.accounts import roles
+from apps.appointments import cache as availability_cache
 from apps.appointments import services
 from apps.appointments.models import Appointment
 from apps.appointments.serializers import (
@@ -136,10 +137,13 @@ class AppointmentViewSet(
     def doctor_availability(self, request):
         query = AvailabilityQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
-        data = services.doctor_availability(
-            query.validated_data["doctor"], query.validated_data["date"]
+        doctor, on_date = query.validated_data["doctor"], query.validated_data["date"]
+        data, hit = availability_cache.get_or_compute(
+            doctor.pk, on_date, lambda: services.doctor_availability(doctor, on_date)
         )
-        return api_response(data, "Doctor availability retrieved successfully")
+        response = api_response(data, "Doctor availability retrieved successfully")
+        response["X-Cache"] = "HIT" if hit else "MISS"
+        return response
 
     @extend_schema(
         parameters=[OpenApiParameter("patient", OpenApiTypes.STR, description="Patient id")],

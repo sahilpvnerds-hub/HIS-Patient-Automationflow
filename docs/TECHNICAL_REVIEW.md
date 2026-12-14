@@ -70,6 +70,27 @@ Observation from the regression drill: with service-level slot validation remove
 database partial unique index still rejected the double booking (409) — the defence-in-depth
 works as intended.
 
+## 3a. Addendum 2026-12-14 — Messaging & Caching (RabbitMQ + Valkey)
+
+Scope, flow and demo steps: [MESSAGING_AND_CACHING.md](MESSAGING_AND_CACHING.md).
+
+| Check | Result |
+|---|---|
+| Full suite incl. live RabbitMQ 4 + Valkey 8 tests | 813 passed, 95 % branch coverage (+1 test added afterwards; messaging/caching/security subset re-run: 218 passed) |
+| Lint / format / Bandit / `check` / `makemigrations --check` / OpenAPI `--fail-on-warn` | Clean; 111 API operations; contract snapshot updated (additive only) |
+| Demo script against the Docker stack | Booking → outbox → RabbitMQ → worker → patient e-mail in Mailpit; availability MISS → HIT; lockout → security e-mail |
+| RabbitMQ stopped | Booking 201, event kept PENDING; published and e-mailed after restart |
+| SMTP stopped | 5 attempts via retry queue → dead-letter → `replay_dead_letters` delivered it |
+| Valkey stopped | API kept working on PostgreSQL; status `ping: false`; recovered on restart |
+
+Defects found during this work and fixed: status endpoint reported the cache proxy instead of
+the backend; pika logged a traceback per reconnect; live statistics could lose a count during a
+Valkey outage (now retried); demo script failed on a second run (one appointment per patient,
+doctor and day).
+
+Not verified: a real 3-node RabbitMQ cluster and Valkey Multi-AZ failover (single nodes locally),
+and the CI job with the new service containers (not yet run on GitHub).
+
 ## 4. Not yet verified (needs your action)
 
 1. **GitHub Actions has not run on GitHub.** The repository is initialised locally but nothing is
@@ -91,15 +112,15 @@ works as intended.
 
 | Area | Finding | Recommendation |
 |---|---|---|
-| Throttling | No `CACHES` configured → per-process local-memory counters; the login limit multiplies by the gunicorn worker count and resets on restart | Configure Redis as the default cache in production |
+| Throttling | **Resolved 2026-12-14:** Valkey is the default cache when `VALKEY_URL` is set, so rate limits and lockout counters are shared by all workers. They fail open during a Valkey outage (by design). | Monitor `cache.ping` in `/api/v1/messaging/status/`; Valkey Multi-AZ in production (SOW) |
 | PHI protection | No field-level encryption; read access is not audit-logged (only writes go into `ActivityLog`) | Add read-access audit logging for clinical records; encrypt the DB volume / sensitive fields; define a retention policy |
 | Lab report files | Stored on a local media volume, validated by magic bytes and size only | Object storage with private ACLs, signed URLs and malware scanning |
-| Authentication | Password + JWT only | MFA for staff; shorter refresh lifetime for privileged roles; account lockout alerts |
+| Authentication | Password + JWT; **lockout after 5 failures for 15 min with a security e-mail alert added 2026-12-14** (FRD LOG-05, AUD-09) | MFA for staff; shorter refresh lifetime for privileged roles |
 | Supply chain | Actions pinned to major tags (`@v4`); Mailpit image `latest` | Pin actions to commit SHAs (Dependabot); pin image digests |
 | Alert dedup in CI | Based on `actions/cache` — best-effort (entries expire after 7 days unused; concurrent runs can race) | Acceptable for alert noise control; use the dashboard's DB dedup if strict guarantees are needed |
 | Time zone | `TIME_ZONE` defaults to UTC, and check-in/availability use the server date | Set `TIME_ZONE` to the hospital's zone |
 | Scope | Outpatient visit flow only: no admissions/beds/wards, insurance claims or pharmacy dispensing | Extend through the same workflow engine (new stages + transitions) |
-| E-mail | Sent synchronously | Fine for CI alerts; use a task queue if the app starts mailing patients |
+| E-mail | QA alerts synchronous; **patient and security e-mails now sent by RabbitMQ workers** (retry, dead-letter, replay) | Real SMTP provider credentials for patient mail; reminder scheduling (RPT-17) on top of the same queues |
 
 ## 6. Conclusion
 

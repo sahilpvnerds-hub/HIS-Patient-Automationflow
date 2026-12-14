@@ -33,6 +33,7 @@ Registration → Appointment → Check-in / Queue → Consultation → Diagnosis
 15. [Project structure](#project-structure)
 
 Further reading: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
+[docs/MESSAGING_AND_CACHING.md](docs/MESSAGING_AND_CACHING.md) (RabbitMQ + Valkey, demo steps) ·
 [docs/TECHNICAL_REVIEW.md](docs/TECHNICAL_REVIEW.md)
 
 ---
@@ -49,6 +50,8 @@ Further reading: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
 | Quality | Ruff, Black, Bandit, `manage.py check`, `makemigrations --check` |
 | CI | GitHub Actions (`.github/workflows/django-ci.yml`) — no automatic deployment |
 | E-mail | SMTP (credentials only from environment / GitHub Secrets); Mailpit locally |
+| Messaging | RabbitMQ 4 (quorum queues) via transactional outbox; workers for patient e-mails, live stats, security alerts |
+| Cache | Valkey 8 (availability, JWT user lookup, login lockout, shared rate limits); fails open to PostgreSQL |
 | Runtime | Docker, gunicorn, whitenoise |
 
 ---
@@ -56,8 +59,8 @@ Further reading: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
 ## Quick start (Docker)
 
 ```bash
-cp .env.example .env            # then set DJANGO_SECRET_KEY and POSTGRES_PASSWORD
-docker compose up --build       # db + web + mailpit
+cp .env.example .env            # set DJANGO_SECRET_KEY, POSTGRES_PASSWORD, RABBITMQ_PASSWORD, VALKEY_PASSWORD
+docker compose up --build       # db + web + mailpit + rabbitmq + valkey + relay + worker
 ```
 
 | URL | What |
@@ -66,6 +69,7 @@ docker compose up --build       # db + web + mailpit
 | http://localhost:8000/health/ | Health probe (checks the database) |
 | http://localhost:8000/qa/ | QA dashboard (admin / staff login) |
 | http://localhost:8025 | Mailpit inbox — every e-mail the stack sends lands here |
+| http://localhost:15672 | RabbitMQ management UI (queues, message rates) |
 
 Host ports are configurable: `WEB_PORT=8010 MAILPIT_UI_PORT=8026 MAILPIT_SMTP_PORT=1026 docker compose up`.
 
@@ -188,7 +192,7 @@ Duplicate prevention is enforced in the service layer **and** by the database:
 
 ## Endpoint reference
 
-107 operations — full detail, schemas and "try it out" in Swagger (`/api/docs/`).
+111 operations — full detail, schemas and "try it out" in Swagger (`/api/docs/`).
 
 | Area | Endpoints |
 |---|---|
@@ -205,6 +209,7 @@ Duplicate prevention is enforced in the service layer **and** by the database:
 | Workflow | `workflow/visits/` · `{id}/timeline/` · `workflow/activities/` · `workflow/state-machine/` |
 | QA | `qa/summary/` · `qa/runs/` · `POST qa/runs/ingest/` · `qa/modules/` · `qa/failures/` · `qa/alerts/` · `qa/build-status/` |
 | Notifications | `notifications/email-logs/` · `POST notifications/test-email/` |
+| Messaging | `messaging/status/` (admin) · `messaging/outbox/` (admin) · `messaging/live-stats/?date=` (staff) |
 
 ---
 

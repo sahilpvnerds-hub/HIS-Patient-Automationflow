@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from apps.common.exceptions import InvalidTransitionError
 from apps.common.sequences import next_number
+from apps.messaging.events import record_activity_event
 from apps.workflow.models import ActivityLog, Visit
 
 logger = logging.getLogger("his.workflow")
@@ -56,16 +57,20 @@ def log_activity(
     to_stage: str = "",
     metadata: dict | None = None,
 ) -> ActivityLog:
-    return ActivityLog.objects.create(
-        patient=patient,
-        visit=visit,
-        action=action,
-        message=message[:255],
-        from_stage=from_stage,
-        to_stage=to_stage,
-        performed_by=actor if actor is not None and actor.is_authenticated else None,
-        metadata=metadata or {},
-    )
+    with transaction.atomic():
+        activity = ActivityLog.objects.create(
+            patient=patient,
+            visit=visit,
+            action=action,
+            message=message[:255],
+            from_stage=from_stage,
+            to_stage=to_stage,
+            performed_by=actor if actor is not None and actor.is_authenticated else None,
+            metadata=metadata or {},
+        )
+        # Transactional outbox: the event commits (or rolls back) together with the change.
+        record_activity_event(activity)
+    return activity
 
 
 def require_stage(visit: Visit, allowed: frozenset | set, operation: str) -> None:

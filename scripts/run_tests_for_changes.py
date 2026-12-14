@@ -17,9 +17,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 APP_TESTS = {
-    "accounts": ["tests/api/test_accounts.py", "tests/security"],
+    "accounts": ["tests/api/test_accounts.py", "tests/security", "tests/api/test_caching.py"],
     "patients": ["tests/api/test_patients.py", "tests/security/test_data_isolation.py"],
-    "appointments": ["tests/api/test_appointments.py", "tests/integration"],
+    "appointments": [
+        "tests/api/test_appointments.py",
+        "tests/api/test_caching.py",
+        "tests/integration",
+    ],
     "checkins": ["tests/api/test_checkins.py"],
     "consultations": ["tests/api/test_consultations.py"],
     "prescriptions": ["tests/api/test_prescriptions.py"],
@@ -30,8 +34,15 @@ APP_TESTS = {
         "tests/workflow",
         "tests/unit/test_workflow_state_machine.py",
         "tests/api/test_workflow_api.py",
+        "tests/integration/test_outbox.py",  # log_activity writes the outbox event
     ],
-    "notifications": ["tests/unit/test_notifications.py"],
+    "notifications": ["tests/unit/test_notifications.py", "tests/unit/test_messaging_consumers.py"],
+    "messaging": [
+        "tests/unit/test_messaging_events.py",
+        "tests/unit/test_messaging_consumers.py",
+        "tests/integration/test_outbox.py",
+        "tests/integration/test_messaging_live.py",
+    ],
     "qa_dashboard": ["tests/api/test_qa_dashboard_api.py"],
 }
 FULL_SUITE_PREFIXES = (

@@ -26,6 +26,16 @@ def _enable_db(db):
     """All tests in this suite may use the database."""
 
 
+@pytest.fixture(autouse=True)
+def _fresh_cache():
+    """No cached availability, user or lockout counter leaks from one test into another."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()
+
+
 def auth_client(user: User | None) -> APIClient:
     client = APIClient()
     if user is not None:

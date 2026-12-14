@@ -21,6 +21,15 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405
     "user": "10000/min",
     "login": "10000/min",
 }
+# The default suite uses an in-process cache (cleared before every test) and never needs a
+# running broker. tests/integration/test_messaging_live.py exercises real RabbitMQ and Valkey
+# through RABBITMQ_URL / VALKEY_URL when those services are available (always in CI).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "his-tests",
+    }
+}
 GITHUB_REPOSITORY = ""
 GITHUB_TOKEN = ""  # nosec B105 - empty: GitHub API disabled in tests
 LOGGING["root"]["level"] = "WARNING"  # noqa: F405

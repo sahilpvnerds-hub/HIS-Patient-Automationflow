@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "apps.billing",
     "apps.discharges",
     "apps.notifications",
+    "apps.messaging",
     "apps.qa_dashboard",
 ]
 
@@ -153,7 +154,8 @@ LOGIN_URL = "/admin/login/"
 # --- Django REST Framework ------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        # JWT authentication with a short-lived, invalidated-on-change user cache (Valkey).
+        "apps.accounts.authentication.CachedJWTAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["apps.common.renderers.EnvelopeJSONRenderer"],
@@ -237,6 +239,52 @@ ALERT_EMAIL_TO = env_list("ALERT_EMAIL_TO")
 ALERT_DEDUP_WINDOW_HOURS = int(env("ALERT_DEDUP_WINDOW_HOURS", "24"))
 ALERT_SEND_SUCCESS = env_bool("ALERT_SEND_SUCCESS", False)
 
+# --- Cache: Valkey ----------------------------------------------------------
+# Valkey speaks the Redis protocol, so Django's built-in Redis backend works unchanged. The
+# resilient subclass turns an unreachable Valkey into cache misses instead of HTTP 500s.
+# Without VALKEY_URL a per-process memory cache is used (fine for one dev process only:
+# throttling and login lockout are then NOT shared between gunicorn workers).
+VALKEY_URL = env("VALKEY_URL", "")
+if VALKEY_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "apps.common.cache_backend.ResilientValkeyCache",
+            "LOCATION": VALKEY_URL,
+            "KEY_PREFIX": env("CACHE_KEY_PREFIX", "his"),
+            "TIMEOUT": 300,
+            "OPTIONS": {
+                "socket_connect_timeout": float(env("VALKEY_CONNECT_TIMEOUT", "0.5")),
+                "socket_timeout": float(env("VALKEY_SOCKET_TIMEOUT", "0.5")),
+                "health_check_interval": 30,
+            },
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "his-local",
+        }
+    }
+AVAILABILITY_CACHE_SECONDS = int(env("AVAILABILITY_CACHE_SECONDS", "300"))
+AUTH_USER_CACHE_SECONDS = int(env("AUTH_USER_CACHE_SECONDS", "60"))
+# FRD LOG-05: proposed five consecutive failures -> 15 minute lockout (business approval pending).
+LOGIN_LOCKOUT_THRESHOLD = int(env("LOGIN_LOCKOUT_THRESHOLD", "5"))
+LOGIN_LOCKOUT_MINUTES = int(env("LOGIN_LOCKOUT_MINUTES", "15"))
+
+# --- Messaging: RabbitMQ ----------------------------------------------------
+# Domain events are written to the outbox table in the same DB transaction as the change;
+# `manage.py run_outbox_relay` publishes them and `manage.py run_event_worker` consumes them.
+RABBITMQ_URL = env("RABBITMQ_URL", "")
+MESSAGING_EXCHANGE = env("MESSAGING_EXCHANGE", "his.events")
+MESSAGING_QUEUE_PREFIX = env("MESSAGING_QUEUE_PREFIX", "his")  # queues: his.notifications ...
+MESSAGING_MAX_ATTEMPTS = int(env("MESSAGING_MAX_ATTEMPTS", "5"))
+MESSAGING_RETRY_DELAY_SECONDS = int(env("MESSAGING_RETRY_DELAY_SECONDS", "10"))
+MESSAGING_PREFETCH = int(env("MESSAGING_PREFETCH", "10"))
+OUTBOX_RELAY_BATCH_SIZE = int(env("OUTBOX_RELAY_BATCH_SIZE", "100"))
+OUTBOX_RELAY_POLL_SECONDS = float(env("OUTBOX_RELAY_POLL_SECONDS", "1.0"))
+OUTBOX_MAX_BACKOFF_SECONDS = int(env("OUTBOX_MAX_BACKOFF_SECONDS", "300"))
+
 # --- Business configuration -----------------------------------------------
 MAX_ADVANCE_BOOKING_DAYS = int(env("MAX_ADVANCE_BOOKING_DAYS", "90"))
 BILLING_TAX_RATE = env("BILLING_TAX_RATE", "0.00")  # fraction, e.g. "0.05" for 5%
@@ -264,6 +312,9 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": LOG_LEVEL},
     "loggers": {
         "django.db.backends": {"level": "WARNING"},
+        # pika logs every failed reconnect as ERROR with a traceback; the relay and worker
+        # already log each outage once per retry (his.messaging), so keep pika quiet.
+        "pika": {"level": "CRITICAL"},
         "his": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
     },
 }
