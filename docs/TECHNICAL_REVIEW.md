@@ -11,7 +11,7 @@ not executed is listed under **Not yet verified**.
 | Central workflow engine (validated transitions, history, transactions, duplicate prevention) | Done | `apps/workflow/services.py`; state-machine, rollback and concurrency tests |
 | Consistent JSON envelope, versioned `/api/v1/`, auth, RBAC, pagination/filter/search, logging | Done | `apps/common/*`; security + API suites |
 | Swagger / ReDoc / OpenAPI | Done | `manage.py spectacular --validate --fail-on-warn` → 0 warnings |
-| Test suite (API, functional, workflow, integration, security, unit, regression) | Done | 504 tests, 96 % branch coverage |
+| Test suite (API, functional, workflow, integration, security, unit, regression, contract, boundary, capacity) | Done | 731 tests, 96 % branch coverage |
 | GitHub Actions CI (quality, migrations, lint, format, security, tests, coverage, report, docker) | Written & linted | `actionlint` + shellcheck clean; **not yet run on GitHub** |
 | QA e-mail alerts with de-duplication, history, secrets-only credentials | Done | Delivered to Mailpit over SMTP; dedup verified |
 | QA dashboard (HTML + API) | Done | `/qa/`, `/api/v1/qa/*`; populated from real runs in Docker |
@@ -23,7 +23,7 @@ not executed is listed under **Not yet verified**.
 
 | Check | Result |
 |---|---|
-| `pytest tests` (PostgreSQL 16) | **504 passed**, 0 failed, 0 warnings, ~2 min |
+| `scripts/run_qa.py` test stages (PostgreSQL 16) | **731 passed**, 0 failed, ~5 min |
 | Coverage (`apps`, `qa`, branch) | **96 %** (4 472 statements, 125 missed); CI gate set at 85 % |
 | `manage.py check` / `makemigrations --check` | clean / no changes |
 | Ruff · Black · Bandit | all clean (Bandit: 0 issues; 3 justified `nosec` annotations) |
@@ -36,8 +36,19 @@ not executed is listed under **Not yet verified**.
 | Failure detection → alert | a deliberately injected regression (booking validation removed) produced 12 failing tests; one alert e-mail with module, test id, error, branch, commit, developer and workflow link; the identical repeat was suppressed as a duplicate |
 | Postman journey (registration → discharge + 9 negative checks) | 48/48 status/envelope checks passed against Docker |
 
-Test distribution: API/functional 254 · security 137 · unit 94 · integration 18 ·
-workflow 3 (end-to-end journeys) · 63 marked `critical`.
+Test distribution by CI stage: API/functional 476 (incl. contract 33, boundary 168,
+capacity 21) · workflow + integration 22 · security 135 · unit 98.
+
+Added after the first review:
+* **API contract guard** — every endpoint, field, required flag and enum value is compared with
+  `tests/snapshots/api_contract.json`; a silent change (e.g. a developer making `email`
+  required) fails with a readable `BREAKING` list. Verified by making that exact change: 10
+  tests failed with the explanation, then the change was reverted.
+* **Capacity** — 10 places / 10 patients: the 11th is refused with 409 for every slot, a
+  cancellation frees exactly one place, and 15 simultaneous requests for 10 places on real
+  PostgreSQL book exactly 10.
+* **Boundary values** — min−1 / min / max / max+1, 0, negative, 10²⁰, wrong type and empty
+  input for every numeric and length rule; all return a clean 400/404, never a 500.
 
 ## 3. Defects found and fixed during this work
 
@@ -93,7 +104,7 @@ works as intended.
 ## 6. Conclusion
 
 The codebase meets the functional, quality and security requirements that could be checked
-locally. All 504 tests pass at 96 % branch coverage, all static checks are clean, and the
+locally. All 731 tests pass at 96 % branch coverage, all static checks are clean, and the
 Docker stack runs the complete journey end to end. The alerting pipeline detected an injected
 regression and e-mailed it exactly once. The items in section 4 need GitHub access and real SMTP
 credentials and remain open until they are done. Section 5 lists what should be addressed

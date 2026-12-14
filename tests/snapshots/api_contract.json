@@ -1,0 +1,2655 @@
+{
+  "components": {
+    "ActionEnum": {
+      "enum": [
+        "APPOINTMENT_BOOKED",
+        "APPOINTMENT_CANCELLED",
+        "APPOINTMENT_RESCHEDULED",
+        "CHECKED_IN",
+        "CLINICAL_NOTE_ADDED",
+        "CONSULTATION_COMPLETED",
+        "CONSULTATION_STARTED",
+        "CONSULTATION_UPDATED",
+        "DIAGNOSIS_ADDED",
+        "DISCHARGED",
+        "DISCHARGE_BILLING_VALIDATED",
+        "DISCHARGE_REQUESTED",
+        "DISCHARGE_SUMMARY_UPDATED",
+        "INVOICE_GENERATED",
+        "INVOICE_ITEMS_ADDED",
+        "LAB_COMPLETED",
+        "LAB_REQUESTED",
+        "LAB_RESULTS_UPLOADED",
+        "LAB_STATUS_CHANGED",
+        "LAB_TESTS_ASSIGNED",
+        "PATIENT_REGISTERED",
+        "PATIENT_STATUS_CHANGED",
+        "PATIENT_UPDATED",
+        "PAYMENT_RECEIVED",
+        "PRESCRIPTION_CREATED",
+        "PRESCRIPTION_UPDATED",
+        "QUEUE_CALLED"
+      ]
+    },
+    "ActivityLog": {
+      "fields": [
+        "action",
+        "created_at",
+        "from_stage",
+        "id",
+        "message",
+        "metadata",
+        "patient_id",
+        "performed_by",
+        "to_stage",
+        "visit_number"
+      ],
+      "required": [
+        "action",
+        "created_at",
+        "from_stage",
+        "id",
+        "message",
+        "metadata",
+        "patient_id",
+        "performed_by",
+        "to_stage",
+        "visit_number"
+      ]
+    },
+    "Appointment": {
+      "fields": [
+        "appointment_date",
+        "appointment_number",
+        "appointment_type",
+        "cancellation_reason",
+        "cancelled_at",
+        "created_at",
+        "doctor",
+        "end_time",
+        "id",
+        "patient",
+        "reason",
+        "start_time",
+        "status",
+        "updated_at",
+        "visit_id",
+        "visit_number",
+        "visit_stage"
+      ],
+      "required": [
+        "appointment_date",
+        "appointment_number",
+        "appointment_type",
+        "cancellation_reason",
+        "cancelled_at",
+        "created_at",
+        "doctor",
+        "end_time",
+        "id",
+        "patient",
+        "reason",
+        "start_time",
+        "status",
+        "updated_at",
+        "visit_id",
+        "visit_number",
+        "visit_stage"
+      ]
+    },
+    "AppointmentCancelRequest": {
+      "fields": [
+        "reason"
+      ],
+      "required": [
+        "reason"
+      ]
+    },
+    "AppointmentCreateRequest": {
+      "fields": [
+        "appointment_date",
+        "appointment_type",
+        "doctor",
+        "patient",
+        "reason",
+        "start_time"
+      ],
+      "required": [
+        "appointment_date",
+        "doctor",
+        "patient",
+        "start_time"
+      ]
+    },
+    "AppointmentStatusEnum": {
+      "enum": [
+        "CANCELLED",
+        "CHECKED_IN",
+        "COMPLETED",
+        "NO_SHOW",
+        "SCHEDULED"
+      ]
+    },
+    "AppointmentTypeEnum": {
+      "enum": [
+        "FOLLOW_UP",
+        "NEW"
+      ]
+    },
+    "AssignTestsRequest": {
+      "fields": [
+        "tests"
+      ],
+      "required": [
+        "tests"
+      ]
+    },
+    "Availability": {
+      "fields": [
+        "available_slots",
+        "date",
+        "doctor",
+        "doctor_id",
+        "is_available",
+        "reason",
+        "slots",
+        "total_slots"
+      ],
+      "required": [
+        "available_slots",
+        "date",
+        "doctor",
+        "doctor_id",
+        "is_available",
+        "reason",
+        "slots",
+        "total_slots"
+      ]
+    },
+    "AvailabilitySlot": {
+      "fields": [
+        "end_time",
+        "is_available",
+        "start_time"
+      ],
+      "required": [
+        "end_time",
+        "is_available",
+        "start_time"
+      ]
+    },
+    "BillingCheck": {
+      "fields": [
+        "check",
+        "message",
+        "passed"
+      ],
+      "required": [
+        "check",
+        "message",
+        "passed"
+      ]
+    },
+    "BillingValidation": {
+      "fields": [
+        "checks",
+        "discharge_number",
+        "is_cleared"
+      ],
+      "required": [
+        "checks",
+        "discharge_number",
+        "is_cleared"
+      ]
+    },
+    "BlankEnum": {
+      "enum": []
+    },
+    "BloodGroupEnum": {
+      "enum": [
+        "A+",
+        "A-",
+        "AB+",
+        "AB-",
+        "B+",
+        "B-",
+        "O+",
+        "O-",
+        "UNKNOWN"
+      ]
+    },
+    "CallNextRequest": {
+      "fields": [
+        "doctor"
+      ],
+      "required": [
+        "doctor"
+      ]
+    },
+    "CategoryEnum": {
+      "enum": [
+        "BIOCHEMISTRY",
+        "HEMATOLOGY",
+        "IMMUNOLOGY",
+        "MICROBIOLOGY",
+        "OTHER",
+        "PATHOLOGY",
+        "RADIOLOGY"
+      ]
+    },
+    "CheckIn": {
+      "fields": [
+        "appointment",
+        "appointment_number",
+        "called_at",
+        "checked_in_at",
+        "completed_at",
+        "doctor",
+        "id",
+        "patient",
+        "patients_ahead",
+        "queue_date",
+        "queue_number",
+        "status",
+        "token_number",
+        "visit",
+        "visit_number",
+        "visit_stage"
+      ],
+      "required": [
+        "appointment",
+        "appointment_number",
+        "called_at",
+        "checked_in_at",
+        "completed_at",
+        "doctor",
+        "id",
+        "patient",
+        "patients_ahead",
+        "queue_date",
+        "queue_number",
+        "status",
+        "token_number",
+        "visit",
+        "visit_number",
+        "visit_stage"
+      ]
+    },
+    "CheckInCreateRequest": {
+      "fields": [
+        "appointment"
+      ],
+      "required": [
+        "appointment"
+      ]
+    },
+    "CheckInStatusEnum": {
+      "enum": [
+        "COMPLETED",
+        "IN_PROGRESS",
+        "WAITING"
+      ]
+    },
+    "ClinicalNote": {
+      "fields": [
+        "author",
+        "content",
+        "created_at",
+        "id",
+        "note_type"
+      ],
+      "required": [
+        "author",
+        "content",
+        "created_at",
+        "id"
+      ]
+    },
+    "ClinicalNoteRequest": {
+      "fields": [
+        "content",
+        "note_type"
+      ],
+      "required": [
+        "content"
+      ]
+    },
+    "ConditionAtDischargeEnum": {
+      "enum": [
+        "AGAINST_MEDICAL_ADVICE",
+        "IMPROVED",
+        "RECOVERED",
+        "REFERRED",
+        "STABLE"
+      ]
+    },
+    "Consultation": {
+      "fields": [
+        "advice",
+        "blood_pressure",
+        "chief_complaint",
+        "clinical_notes",
+        "completed_at",
+        "consultation_number",
+        "created_at",
+        "diagnoses",
+        "doctor",
+        "examination_findings",
+        "follow_up_date",
+        "height_cm",
+        "history_of_present_illness",
+        "id",
+        "patient",
+        "pulse_rate",
+        "respiratory_rate",
+        "spo2",
+        "started_at",
+        "status",
+        "temperature_c",
+        "updated_at",
+        "visit",
+        "visit_number",
+        "visit_stage",
+        "weight_kg"
+      ],
+      "required": [
+        "advice",
+        "blood_pressure",
+        "chief_complaint",
+        "clinical_notes",
+        "completed_at",
+        "consultation_number",
+        "created_at",
+        "diagnoses",
+        "doctor",
+        "examination_findings",
+        "follow_up_date",
+        "height_cm",
+        "history_of_present_illness",
+        "id",
+        "patient",
+        "pulse_rate",
+        "respiratory_rate",
+        "spo2",
+        "started_at",
+        "status",
+        "temperature_c",
+        "updated_at",
+        "visit",
+        "visit_number",
+        "visit_stage",
+        "weight_kg"
+      ]
+    },
+    "ConsultationCreateRequest": {
+      "fields": [
+        "advice",
+        "blood_pressure",
+        "chief_complaint",
+        "examination_findings",
+        "follow_up_date",
+        "height_cm",
+        "history_of_present_illness",
+        "pulse_rate",
+        "respiratory_rate",
+        "spo2",
+        "temperature_c",
+        "visit",
+        "weight_kg"
+      ],
+      "required": [
+        "chief_complaint",
+        "visit"
+      ]
+    },
+    "ConsultationStatusEnum": {
+      "enum": [
+        "COMPLETED",
+        "IN_PROGRESS"
+      ]
+    },
+    "Diagnosis": {
+      "fields": [
+        "code",
+        "created_at",
+        "description",
+        "diagnosis_type",
+        "id",
+        "is_primary"
+      ],
+      "required": [
+        "created_at",
+        "description",
+        "id"
+      ]
+    },
+    "DiagnosisRequest": {
+      "fields": [
+        "code",
+        "description",
+        "diagnosis_type",
+        "is_primary"
+      ],
+      "required": [
+        "description"
+      ]
+    },
+    "DiagnosisTypeEnum": {
+      "enum": [
+        "FINAL",
+        "PROVISIONAL"
+      ]
+    },
+    "Discharge": {
+      "fields": [
+        "billing_validated_at",
+        "condition_at_discharge",
+        "confirmed_at",
+        "created_at",
+        "discharge_number",
+        "final_diagnosis",
+        "follow_up_date",
+        "follow_up_instructions",
+        "id",
+        "medications_on_discharge",
+        "patient",
+        "reason",
+        "status",
+        "summary_updated_at",
+        "treatment_summary",
+        "visit",
+        "visit_number",
+        "visit_stage"
+      ],
+      "required": [
+        "billing_validated_at",
+        "condition_at_discharge",
+        "confirmed_at",
+        "created_at",
+        "discharge_number",
+        "final_diagnosis",
+        "follow_up_date",
+        "follow_up_instructions",
+        "id",
+        "medications_on_discharge",
+        "patient",
+        "reason",
+        "status",
+        "summary_updated_at",
+        "treatment_summary",
+        "visit",
+        "visit_number",
+        "visit_stage"
+      ]
+    },
+    "DischargeCreateRequest": {
+      "fields": [
+        "reason",
+        "visit"
+      ],
+      "required": [
+        "visit"
+      ]
+    },
+    "DischargeStatusEnum": {
+      "enum": [
+        "BILLING_CLEARED",
+        "CONFIRMED",
+        "REQUESTED"
+      ]
+    },
+    "DischargeSummary": {
+      "fields": [
+        "condition_at_discharge",
+        "final_diagnosis",
+        "follow_up_date",
+        "follow_up_instructions",
+        "medications_on_discharge",
+        "treatment_summary"
+      ],
+      "required": []
+    },
+    "DischargeSummaryRequest": {
+      "fields": [
+        "condition_at_discharge",
+        "final_diagnosis",
+        "follow_up_date",
+        "follow_up_instructions",
+        "medications_on_discharge",
+        "treatment_summary"
+      ],
+      "required": []
+    },
+    "Doctor": {
+      "fields": [
+        "consultation_fee",
+        "department",
+        "doctor_code",
+        "email",
+        "id",
+        "is_accepting_appointments",
+        "is_active",
+        "license_number",
+        "name",
+        "qualification",
+        "schedules",
+        "specialization",
+        "user_id"
+      ],
+      "required": [
+        "department",
+        "doctor_code",
+        "email",
+        "id",
+        "is_active",
+        "license_number",
+        "name",
+        "schedules",
+        "specialization",
+        "user_id"
+      ]
+    },
+    "DoctorBrief": {
+      "fields": [
+        "department",
+        "doctor_code",
+        "id",
+        "name",
+        "specialization"
+      ],
+      "required": [
+        "department",
+        "doctor_code",
+        "id",
+        "name",
+        "specialization"
+      ]
+    },
+    "DoctorCreateRequest": {
+      "fields": [
+        "consultation_fee",
+        "department",
+        "email",
+        "first_name",
+        "last_name",
+        "license_number",
+        "password",
+        "qualification",
+        "schedules",
+        "specialization",
+        "username"
+      ],
+      "required": [
+        "consultation_fee",
+        "department",
+        "first_name",
+        "last_name",
+        "license_number",
+        "password",
+        "schedules",
+        "specialization",
+        "username"
+      ]
+    },
+    "DoctorLeave": {
+      "fields": [
+        "created_at",
+        "date",
+        "id",
+        "reason"
+      ],
+      "required": [
+        "created_at",
+        "date",
+        "id"
+      ]
+    },
+    "DoctorLeaveRequest": {
+      "fields": [
+        "date",
+        "reason"
+      ],
+      "required": [
+        "date"
+      ]
+    },
+    "DoctorRequest": {
+      "fields": [
+        "consultation_fee",
+        "department",
+        "is_accepting_appointments",
+        "license_number",
+        "qualification",
+        "specialization"
+      ],
+      "required": [
+        "department",
+        "license_number",
+        "specialization"
+      ]
+    },
+    "DoctorSchedule": {
+      "fields": [
+        "end_time",
+        "id",
+        "is_active",
+        "slot_minutes",
+        "start_time",
+        "weekday",
+        "weekday_name"
+      ],
+      "required": [
+        "end_time",
+        "id",
+        "start_time",
+        "weekday",
+        "weekday_name"
+      ]
+    },
+    "DoctorScheduleRequest": {
+      "fields": [
+        "end_time",
+        "is_active",
+        "slot_minutes",
+        "start_time",
+        "weekday"
+      ],
+      "required": [
+        "end_time",
+        "start_time",
+        "weekday"
+      ]
+    },
+    "DoctorUpdate": {
+      "fields": [
+        "consultation_fee",
+        "department",
+        "is_accepting_appointments",
+        "qualification",
+        "specialization"
+      ],
+      "required": [
+        "department",
+        "specialization"
+      ]
+    },
+    "EmailNotificationLog": {
+      "fields": [
+        "branch",
+        "commit_sha",
+        "created_at",
+        "error_message",
+        "event_type",
+        "failed_modules",
+        "fingerprint",
+        "id",
+        "recipients",
+        "run_url",
+        "source",
+        "status",
+        "subject"
+      ],
+      "required": [
+        "branch",
+        "commit_sha",
+        "created_at",
+        "error_message",
+        "event_type",
+        "failed_modules",
+        "fingerprint",
+        "id",
+        "recipients",
+        "run_url",
+        "source",
+        "status",
+        "subject"
+      ]
+    },
+    "EmailNotificationStatusEnum": {
+      "enum": [
+        "FAILED",
+        "SENT",
+        "SKIPPED_DUPLICATE",
+        "SKIPPED_NOT_CONFIGURED"
+      ]
+    },
+    "EventTypeEnum": {
+      "enum": [
+        "SYSTEM",
+        "TEST_EMAIL",
+        "TEST_FAILURE",
+        "TEST_SUCCESS"
+      ]
+    },
+    "FormEnum": {
+      "enum": [
+        "CAPSULE",
+        "DROPS",
+        "INHALER",
+        "INJECTION",
+        "OINTMENT",
+        "SYRUP",
+        "TABLET"
+      ]
+    },
+    "FrequencyEnum": {
+      "enum": [
+        "BD",
+        "HS",
+        "OD",
+        "QID",
+        "SOS",
+        "STAT",
+        "TID",
+        "WEEKLY"
+      ]
+    },
+    "GenderEnum": {
+      "enum": [
+        "FEMALE",
+        "MALE",
+        "OTHER"
+      ]
+    },
+    "IngestRequest": {
+      "fields": [
+        "author",
+        "branch",
+        "commit",
+        "coverage",
+        "junit",
+        "run_url",
+        "stages"
+      ],
+      "required": [
+        "junit"
+      ]
+    },
+    "Invoice": {
+      "fields": [
+        "amount_paid",
+        "balance_due",
+        "created_at",
+        "discount_amount",
+        "id",
+        "invoice_number",
+        "items",
+        "notes",
+        "paid_at",
+        "patient",
+        "status",
+        "subtotal",
+        "tax_amount",
+        "total_amount",
+        "visit",
+        "visit_number"
+      ],
+      "required": [
+        "amount_paid",
+        "balance_due",
+        "created_at",
+        "discount_amount",
+        "id",
+        "invoice_number",
+        "items",
+        "notes",
+        "paid_at",
+        "patient",
+        "status",
+        "subtotal",
+        "tax_amount",
+        "total_amount",
+        "visit",
+        "visit_number"
+      ]
+    },
+    "InvoiceCreateRequest": {
+      "fields": [
+        "discount_amount",
+        "notes",
+        "visit"
+      ],
+      "required": [
+        "visit"
+      ]
+    },
+    "InvoiceItem": {
+      "fields": [
+        "description",
+        "id",
+        "item_type",
+        "line_total",
+        "quantity",
+        "source_reference",
+        "unit_price"
+      ],
+      "required": [
+        "description",
+        "id",
+        "item_type",
+        "line_total",
+        "quantity",
+        "source_reference",
+        "unit_price"
+      ]
+    },
+    "InvoiceItemInputRequest": {
+      "fields": [
+        "description",
+        "item_type",
+        "quantity",
+        "unit_price"
+      ],
+      "required": [
+        "description",
+        "item_type",
+        "quantity",
+        "unit_price"
+      ]
+    },
+    "InvoiceItemsAddRequest": {
+      "fields": [
+        "items"
+      ],
+      "required": [
+        "items"
+      ]
+    },
+    "InvoiceStatus": {
+      "fields": [
+        "amount_paid",
+        "balance_due",
+        "invoice_number",
+        "is_settled",
+        "payments_count",
+        "status",
+        "total_amount"
+      ],
+      "required": [
+        "amount_paid",
+        "balance_due",
+        "invoice_number",
+        "is_settled",
+        "payments_count",
+        "status",
+        "total_amount"
+      ]
+    },
+    "InvoiceStatusEnum": {
+      "enum": [
+        "CANCELLED",
+        "PAID",
+        "PARTIALLY_PAID",
+        "PENDING"
+      ]
+    },
+    "ItemTypeEnum": {
+      "enum": [
+        "CONSULTATION",
+        "LAB",
+        "MEDICINE",
+        "OTHER",
+        "PROCEDURE",
+        "ROOM",
+        "SUPPLY"
+      ]
+    },
+    "LabAttachmentRequest": {
+      "fields": [
+        "file"
+      ],
+      "required": [
+        "file"
+      ]
+    },
+    "LabRequest": {
+      "fields": [
+        "cancelled_at",
+        "clinical_notes",
+        "completed_at",
+        "consultation",
+        "consultation_number",
+        "created_at",
+        "has_report_file",
+        "id",
+        "items",
+        "patient",
+        "priority",
+        "processing_started_at",
+        "remarks",
+        "report_available_at",
+        "request_number",
+        "requested_by",
+        "sample_collected_at",
+        "status",
+        "visit_number"
+      ],
+      "required": [
+        "cancelled_at",
+        "clinical_notes",
+        "completed_at",
+        "consultation",
+        "consultation_number",
+        "created_at",
+        "has_report_file",
+        "id",
+        "items",
+        "patient",
+        "priority",
+        "processing_started_at",
+        "remarks",
+        "report_available_at",
+        "request_number",
+        "requested_by",
+        "sample_collected_at",
+        "status",
+        "visit_number"
+      ]
+    },
+    "LabRequestCreateRequest": {
+      "fields": [
+        "clinical_notes",
+        "consultation",
+        "priority",
+        "tests"
+      ],
+      "required": [
+        "consultation"
+      ]
+    },
+    "LabRequestItem": {
+      "fields": [
+        "id",
+        "is_abnormal",
+        "lab_test_id",
+        "price",
+        "reference_range",
+        "remarks",
+        "result_entered_at",
+        "result_unit",
+        "result_value",
+        "test_code",
+        "test_name"
+      ],
+      "required": [
+        "id",
+        "is_abnormal",
+        "lab_test_id",
+        "price",
+        "reference_range",
+        "remarks",
+        "result_entered_at",
+        "result_unit",
+        "result_value",
+        "test_code",
+        "test_name"
+      ]
+    },
+    "LabRequestStatusEnum": {
+      "enum": [
+        "CANCELLED",
+        "COMPLETED",
+        "PROCESSING",
+        "REPORT_AVAILABLE",
+        "REQUESTED",
+        "SAMPLE_COLLECTED"
+      ]
+    },
+    "LabResultInputRequest": {
+      "fields": [
+        "is_abnormal",
+        "lab_test",
+        "reference_range",
+        "remarks",
+        "result_unit",
+        "result_value"
+      ],
+      "required": [
+        "lab_test",
+        "result_value"
+      ]
+    },
+    "LabResultsRequest": {
+      "fields": [
+        "results"
+      ],
+      "required": [
+        "results"
+      ]
+    },
+    "LabStatusRequest": {
+      "fields": [
+        "remarks",
+        "status"
+      ],
+      "required": [
+        "status"
+      ]
+    },
+    "LabStatusStatusEnum": {
+      "enum": [
+        "CANCELLED",
+        "COMPLETED",
+        "PROCESSING",
+        "REPORT_AVAILABLE",
+        "SAMPLE_COLLECTED"
+      ]
+    },
+    "LabTest": {
+      "fields": [
+        "category",
+        "code",
+        "id",
+        "is_active",
+        "name",
+        "price",
+        "reference_range",
+        "sample_type",
+        "turnaround_hours",
+        "unit"
+      ],
+      "required": [
+        "category",
+        "code",
+        "id",
+        "name",
+        "price",
+        "sample_type"
+      ]
+    },
+    "LabTestRequest": {
+      "fields": [
+        "category",
+        "code",
+        "is_active",
+        "name",
+        "price",
+        "reference_range",
+        "sample_type",
+        "turnaround_hours",
+        "unit"
+      ],
+      "required": [
+        "category",
+        "code",
+        "name",
+        "price",
+        "sample_type"
+      ]
+    },
+    "LoginRequest": {
+      "fields": [
+        "password",
+        "username"
+      ],
+      "required": [
+        "password",
+        "username"
+      ]
+    },
+    "LogoutRequest": {
+      "fields": [
+        "refresh"
+      ],
+      "required": [
+        "refresh"
+      ]
+    },
+    "Medicine": {
+      "fields": [
+        "code",
+        "form",
+        "generic_name",
+        "id",
+        "is_active",
+        "manufacturer",
+        "name",
+        "strength",
+        "unit_price"
+      ],
+      "required": [
+        "code",
+        "form",
+        "id",
+        "name",
+        "unit_price"
+      ]
+    },
+    "MedicineRequest": {
+      "fields": [
+        "code",
+        "form",
+        "generic_name",
+        "is_active",
+        "manufacturer",
+        "name",
+        "strength",
+        "unit_price"
+      ],
+      "required": [
+        "code",
+        "form",
+        "name",
+        "unit_price"
+      ]
+    },
+    "MethodEnum": {
+      "enum": [
+        "BANK_TRANSFER",
+        "CARD",
+        "CASH",
+        "INSURANCE",
+        "UPI"
+      ]
+    },
+    "NoteTypeEnum": {
+      "enum": [
+        "ADDENDUM",
+        "GENERAL",
+        "OBSERVATION",
+        "PLAN",
+        "PROGRESS"
+      ]
+    },
+    "PaginatedActivityLogList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedAppointmentList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedCheckInList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedClinicalNoteList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedConsultationList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedDiagnosisList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedDischargeList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedDoctorLeaveList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedDoctorList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedEmailNotificationLogList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedInvoiceList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedLabRequestList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedLabTestList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedMedicineList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedPatientList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedPaymentList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedPrescriptionList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedTestRunList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedUserList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PaginatedVisitList": {
+      "fields": [
+        "data",
+        "message",
+        "pagination",
+        "success"
+      ],
+      "required": []
+    },
+    "PatchedAppointmentUpdateRequest": {
+      "fields": [
+        "appointment_date",
+        "reason",
+        "start_time"
+      ],
+      "required": []
+    },
+    "PatchedConsultationWriteRequest": {
+      "fields": [
+        "advice",
+        "blood_pressure",
+        "chief_complaint",
+        "examination_findings",
+        "follow_up_date",
+        "height_cm",
+        "history_of_present_illness",
+        "pulse_rate",
+        "respiratory_rate",
+        "spo2",
+        "temperature_c",
+        "weight_kg"
+      ],
+      "required": []
+    },
+    "PatchedDoctorUpdateRequest": {
+      "fields": [
+        "consultation_fee",
+        "department",
+        "is_accepting_appointments",
+        "qualification",
+        "specialization"
+      ],
+      "required": []
+    },
+    "PatchedLabTestRequest": {
+      "fields": [
+        "category",
+        "code",
+        "is_active",
+        "name",
+        "price",
+        "reference_range",
+        "sample_type",
+        "turnaround_hours",
+        "unit"
+      ],
+      "required": []
+    },
+    "PatchedMedicineRequest": {
+      "fields": [
+        "code",
+        "form",
+        "generic_name",
+        "is_active",
+        "manufacturer",
+        "name",
+        "strength",
+        "unit_price"
+      ],
+      "required": []
+    },
+    "PatchedPatientWriteRequest": {
+      "fields": [
+        "address",
+        "blood_group",
+        "date_of_birth",
+        "email",
+        "first_name",
+        "gender",
+        "last_name",
+        "mobile"
+      ],
+      "required": []
+    },
+    "PatchedPrescriptionUpdateRequest": {
+      "fields": [
+        "items",
+        "notes"
+      ],
+      "required": []
+    },
+    "PatchedUserUpdateRequest": {
+      "fields": [
+        "email",
+        "first_name",
+        "is_active",
+        "last_name",
+        "phone"
+      ],
+      "required": []
+    },
+    "Patient": {
+      "fields": [
+        "address",
+        "age",
+        "blood_group",
+        "created_at",
+        "date_of_birth",
+        "email",
+        "first_name",
+        "full_name",
+        "gender",
+        "has_portal_account",
+        "id",
+        "last_name",
+        "mobile",
+        "patient_id",
+        "registration_date",
+        "status",
+        "status_reason",
+        "updated_at"
+      ],
+      "required": [
+        "address",
+        "age",
+        "blood_group",
+        "created_at",
+        "date_of_birth",
+        "email",
+        "first_name",
+        "full_name",
+        "gender",
+        "has_portal_account",
+        "id",
+        "last_name",
+        "mobile",
+        "patient_id",
+        "registration_date",
+        "status",
+        "status_reason",
+        "updated_at"
+      ]
+    },
+    "PatientBrief": {
+      "fields": [
+        "date_of_birth",
+        "full_name",
+        "gender",
+        "mobile",
+        "patient_id",
+        "status"
+      ],
+      "required": [
+        "date_of_birth",
+        "full_name",
+        "gender",
+        "mobile",
+        "patient_id"
+      ]
+    },
+    "PatientStatusEnum": {
+      "enum": [
+        "ACTIVE",
+        "DECEASED",
+        "INACTIVE"
+      ]
+    },
+    "PatientStatusRequest": {
+      "fields": [
+        "reason",
+        "status"
+      ],
+      "required": [
+        "status"
+      ]
+    },
+    "PatientWrite": {
+      "fields": [
+        "address",
+        "blood_group",
+        "date_of_birth",
+        "email",
+        "first_name",
+        "gender",
+        "last_name",
+        "mobile"
+      ],
+      "required": [
+        "date_of_birth",
+        "first_name",
+        "gender",
+        "last_name",
+        "mobile"
+      ]
+    },
+    "PatientWriteRequest": {
+      "fields": [
+        "address",
+        "blood_group",
+        "date_of_birth",
+        "email",
+        "first_name",
+        "gender",
+        "last_name",
+        "mobile"
+      ],
+      "required": [
+        "date_of_birth",
+        "first_name",
+        "gender",
+        "last_name",
+        "mobile"
+      ]
+    },
+    "Payment": {
+      "fields": [
+        "amount",
+        "created_at",
+        "id",
+        "invoice",
+        "invoice_number",
+        "method",
+        "notes",
+        "patient_id",
+        "payment_number",
+        "received_by",
+        "status",
+        "transaction_reference"
+      ],
+      "required": [
+        "amount",
+        "created_at",
+        "id",
+        "invoice",
+        "invoice_number",
+        "method",
+        "notes",
+        "patient_id",
+        "payment_number",
+        "received_by",
+        "status",
+        "transaction_reference"
+      ]
+    },
+    "PaymentCreateRequest": {
+      "fields": [
+        "amount",
+        "idempotency_key",
+        "invoice",
+        "method",
+        "notes",
+        "transaction_reference"
+      ],
+      "required": [
+        "amount",
+        "invoice",
+        "method"
+      ]
+    },
+    "PaymentStatusEnum": {
+      "enum": [
+        "SUCCESS"
+      ]
+    },
+    "Prescription": {
+      "fields": [
+        "consultation",
+        "consultation_number",
+        "created_at",
+        "doctor",
+        "id",
+        "items",
+        "notes",
+        "patient",
+        "prescription_number",
+        "status",
+        "updated_at"
+      ],
+      "required": [
+        "consultation",
+        "consultation_number",
+        "created_at",
+        "doctor",
+        "id",
+        "items",
+        "notes",
+        "patient",
+        "prescription_number",
+        "status",
+        "updated_at"
+      ]
+    },
+    "PrescriptionCreateRequest": {
+      "fields": [
+        "consultation",
+        "items",
+        "notes"
+      ],
+      "required": [
+        "consultation",
+        "items"
+      ]
+    },
+    "PrescriptionItem": {
+      "fields": [
+        "dosage",
+        "duration_days",
+        "frequency",
+        "id",
+        "instructions",
+        "line_total",
+        "medicine",
+        "medicine_name",
+        "quantity",
+        "route",
+        "unit_price"
+      ],
+      "required": [
+        "dosage",
+        "duration_days",
+        "frequency",
+        "id",
+        "line_total",
+        "medicine",
+        "medicine_name",
+        "quantity",
+        "unit_price"
+      ]
+    },
+    "PrescriptionItemInput": {
+      "fields": [
+        "dosage",
+        "duration_days",
+        "frequency",
+        "instructions",
+        "medicine",
+        "quantity",
+        "route"
+      ],
+      "required": [
+        "dosage",
+        "duration_days",
+        "frequency",
+        "medicine",
+        "quantity"
+      ]
+    },
+    "PrescriptionItemInputRequest": {
+      "fields": [
+        "dosage",
+        "duration_days",
+        "frequency",
+        "instructions",
+        "medicine",
+        "quantity",
+        "route"
+      ],
+      "required": [
+        "dosage",
+        "duration_days",
+        "frequency",
+        "medicine",
+        "quantity"
+      ]
+    },
+    "PrescriptionStatusEnum": {
+      "enum": [
+        "ACTIVE",
+        "CANCELLED"
+      ]
+    },
+    "PrescriptionUpdate": {
+      "fields": [
+        "items",
+        "notes"
+      ],
+      "required": []
+    },
+    "PrescriptionUpdateRequest": {
+      "fields": [
+        "items",
+        "notes"
+      ],
+      "required": []
+    },
+    "PriorityEnum": {
+      "enum": [
+        "ROUTINE",
+        "STAT",
+        "URGENT"
+      ]
+    },
+    "RouteEnum": {
+      "enum": [
+        "IM",
+        "INHALATION",
+        "IV",
+        "ORAL",
+        "OTHER",
+        "SC",
+        "TOPICAL"
+      ]
+    },
+    "SampleTypeEnum": {
+      "enum": [
+        "BLOOD",
+        "NONE",
+        "SPUTUM",
+        "STOOL",
+        "SWAB",
+        "URINE"
+      ]
+    },
+    "ScheduleReplaceRequest": {
+      "fields": [
+        "schedules"
+      ],
+      "required": [
+        "schedules"
+      ]
+    },
+    "SourceEnum": {
+      "enum": [
+        "API",
+        "CI",
+        "LOCAL"
+      ]
+    },
+    "TestCaseRecord": {
+      "fields": [
+        "duration_seconds",
+        "message",
+        "module",
+        "name",
+        "nodeid",
+        "status"
+      ],
+      "required": [
+        "module",
+        "name",
+        "nodeid",
+        "status"
+      ]
+    },
+    "TestEmailRequest": {
+      "fields": [
+        "to"
+      ],
+      "required": []
+    },
+    "TestRun": {
+      "fields": [
+        "author",
+        "branch",
+        "commit_sha",
+        "coverage_percent",
+        "created_at",
+        "duration_seconds",
+        "errors",
+        "event",
+        "failed",
+        "id",
+        "pass_rate",
+        "passed",
+        "repository",
+        "skipped",
+        "source",
+        "stage_results",
+        "status",
+        "total",
+        "workflow_url"
+      ],
+      "required": [
+        "created_at",
+        "id",
+        "pass_rate",
+        "status"
+      ]
+    },
+    "TestRunDetail": {
+      "fields": [
+        "author",
+        "branch",
+        "cases",
+        "commit_sha",
+        "coverage_percent",
+        "created_at",
+        "duration_seconds",
+        "errors",
+        "event",
+        "failed",
+        "id",
+        "pass_rate",
+        "passed",
+        "repository",
+        "skipped",
+        "source",
+        "stage_results",
+        "status",
+        "total",
+        "workflow_url"
+      ],
+      "required": [
+        "cases",
+        "created_at",
+        "id",
+        "pass_rate",
+        "status"
+      ]
+    },
+    "TestRunStatusEnum": {
+      "enum": [
+        "FAILED",
+        "NO_RESULTS",
+        "PASSED"
+      ]
+    },
+    "Token": {
+      "fields": [
+        "doctor",
+        "patient_id",
+        "patient_name",
+        "patients_ahead",
+        "queue_date",
+        "queue_number",
+        "status",
+        "token_number"
+      ],
+      "required": [
+        "doctor",
+        "patient_id",
+        "patient_name",
+        "patients_ahead",
+        "queue_date",
+        "queue_number",
+        "status",
+        "token_number"
+      ]
+    },
+    "TokenRefresh": {
+      "fields": [
+        "access",
+        "refresh"
+      ],
+      "required": [
+        "access",
+        "refresh"
+      ]
+    },
+    "TokenRefreshRequest": {
+      "fields": [
+        "refresh"
+      ],
+      "required": [
+        "refresh"
+      ]
+    },
+    "User": {
+      "fields": [
+        "date_joined",
+        "doctor_id",
+        "email",
+        "first_name",
+        "full_name",
+        "id",
+        "is_active",
+        "last_login",
+        "last_name",
+        "patient_id",
+        "phone",
+        "role",
+        "username"
+      ],
+      "required": [
+        "date_joined",
+        "doctor_id",
+        "full_name",
+        "id",
+        "last_login",
+        "patient_id",
+        "username"
+      ]
+    },
+    "UserCreateRequest": {
+      "fields": [
+        "email",
+        "first_name",
+        "last_name",
+        "password",
+        "patient_id",
+        "phone",
+        "role",
+        "username"
+      ],
+      "required": [
+        "first_name",
+        "last_name",
+        "password",
+        "role",
+        "username"
+      ]
+    },
+    "UserCreateRoleEnum": {
+      "enum": [
+        "ADMIN",
+        "BILLING_CLERK",
+        "LAB_TECHNICIAN",
+        "NURSE",
+        "PATIENT",
+        "RECEPTIONIST"
+      ]
+    },
+    "UserRoleEnum": {
+      "enum": [
+        "ADMIN",
+        "BILLING_CLERK",
+        "DOCTOR",
+        "LAB_TECHNICIAN",
+        "NURSE",
+        "PATIENT",
+        "RECEPTIONIST"
+      ]
+    },
+    "UserUpdate": {
+      "fields": [
+        "email",
+        "first_name",
+        "is_active",
+        "last_name",
+        "phone"
+      ],
+      "required": []
+    },
+    "Visit": {
+      "fields": [
+        "allowed_next_stages",
+        "appointment",
+        "appointment_number",
+        "closed_at",
+        "created_at",
+        "doctor",
+        "id",
+        "patient",
+        "stage",
+        "updated_at",
+        "visit_number"
+      ],
+      "required": [
+        "allowed_next_stages",
+        "appointment",
+        "appointment_number",
+        "closed_at",
+        "created_at",
+        "doctor",
+        "id",
+        "patient",
+        "stage",
+        "updated_at",
+        "visit_number"
+      ]
+    },
+    "VisitStageEnum": {
+      "enum": [
+        "BILLED",
+        "CANCELLED",
+        "CHECKED_IN",
+        "CONSULTATION_COMPLETED",
+        "DISCHARGED",
+        "IN_CONSULTATION",
+        "LAB_COMPLETED",
+        "LAB_PENDING",
+        "PAID",
+        "SCHEDULED"
+      ]
+    },
+    "WeekdayEnum": {
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    }
+  },
+  "operations": {
+    "GET /api/v1/accounts/doctors/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/accounts/doctors/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/accounts/doctors/{id}/leaves/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/accounts/users/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/accounts/users/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/appointments/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/appointments/doctor-availability/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/appointments/history/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/appointments/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/auth/me/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/billing/invoices/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/billing/invoices/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/billing/invoices/{id}/status/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/billing/payments/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/billing/payments/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/checkins/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/checkins/queue/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/checkins/waiting/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/checkins/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/checkins/{id}/status/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/checkins/{id}/token/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/consultations/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/consultations/doctors/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/consultations/history/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/consultations/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/consultations/{id}/diagnoses/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/consultations/{id}/notes/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/discharges/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/discharges/history/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/discharges/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/discharges/{id}/billing-validation/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/discharges/{id}/summary/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/laboratory/requests/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/laboratory/requests/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/laboratory/requests/{id}/report/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/laboratory/requests/{id}/report/file/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/laboratory/tests/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/laboratory/tests/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/notifications/email-logs/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/notifications/email-logs/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/patients/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/patients/search/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/patients/{patient_id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/patients/{patient_id}/history/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/prescriptions/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/prescriptions/history/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/prescriptions/medicines/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/prescriptions/medicines/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/prescriptions/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/qa/alerts/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/qa/build-status/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/qa/failures/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/qa/modules/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/qa/runs/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/qa/runs/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/qa/summary/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/workflow/activities/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/workflow/state-machine/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/workflow/visits/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/workflow/visits/{id}/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "GET /api/v1/workflow/visits/{id}/timeline/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "PATCH /api/v1/accounts/doctors/{id}/": {
+      "request": "PatchedDoctorUpdateRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "PATCH /api/v1/accounts/users/{id}/": {
+      "request": "PatchedUserUpdateRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "PATCH /api/v1/appointments/{id}/": {
+      "request": "PatchedAppointmentUpdateRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "PATCH /api/v1/consultations/{id}/": {
+      "request": "PatchedConsultationWriteRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "PATCH /api/v1/laboratory/tests/{id}/": {
+      "request": "PatchedLabTestRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "PATCH /api/v1/patients/{patient_id}/": {
+      "request": "PatchedPatientWriteRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "PATCH /api/v1/prescriptions/medicines/{id}/": {
+      "request": "PatchedMedicineRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "PATCH /api/v1/prescriptions/{id}/": {
+      "request": "PatchedPrescriptionUpdateRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/accounts/doctors/": {
+      "request": "DoctorCreateRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/accounts/doctors/{id}/leaves/": {
+      "request": "DoctorLeaveRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/accounts/users/": {
+      "request": "UserCreateRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/appointments/": {
+      "request": "AppointmentCreateRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/appointments/{id}/cancel/": {
+      "request": "AppointmentCancelRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/auth/login/": {
+      "request": "LoginRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/auth/logout/": {
+      "request": "LogoutRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/auth/refresh/": {
+      "request": "TokenRefreshRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/billing/invoices/": {
+      "request": "InvoiceCreateRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/billing/invoices/{id}/items/": {
+      "request": "InvoiceItemsAddRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/billing/payments/": {
+      "request": "PaymentCreateRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/checkins/": {
+      "request": "CheckInCreateRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/checkins/queue/call-next/": {
+      "request": "CallNextRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/checkins/{id}/call/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/consultations/": {
+      "request": "ConsultationCreateRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/consultations/{id}/complete/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/consultations/{id}/diagnoses/": {
+      "request": "DiagnosisRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/consultations/{id}/notes/": {
+      "request": "ClinicalNoteRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/discharges/": {
+      "request": "DischargeCreateRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/discharges/{id}/billing-validation/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/discharges/{id}/confirm/": {
+      "request": null,
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/laboratory/requests/": {
+      "request": "LabRequestCreateRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/laboratory/requests/{id}/attachment/": {
+      "request": "LabAttachmentRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/laboratory/requests/{id}/results/": {
+      "request": "LabResultsRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/laboratory/requests/{id}/status/": {
+      "request": "LabStatusRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/laboratory/requests/{id}/tests/": {
+      "request": "AssignTestsRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/laboratory/tests/": {
+      "request": "LabTestRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/notifications/test-email/": {
+      "request": "TestEmailRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/patients/": {
+      "request": "PatientWriteRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/patients/{patient_id}/status/": {
+      "request": "PatientStatusRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "POST /api/v1/prescriptions/": {
+      "request": "PrescriptionCreateRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/prescriptions/medicines/": {
+      "request": "MedicineRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "POST /api/v1/qa/runs/ingest/": {
+      "request": "IngestRequest",
+      "responses": [
+        "201"
+      ]
+    },
+    "PUT /api/v1/accounts/doctors/{id}/": {
+      "request": "DoctorRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "PUT /api/v1/accounts/doctors/{id}/schedules/": {
+      "request": "ScheduleReplaceRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "PUT /api/v1/discharges/{id}/summary/": {
+      "request": "DischargeSummaryRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "PUT /api/v1/patients/{patient_id}/": {
+      "request": "PatientWriteRequest",
+      "responses": [
+        "200"
+      ]
+    },
+    "PUT /api/v1/prescriptions/{id}/": {
+      "request": "PrescriptionUpdateRequest",
+      "responses": [
+        "200"
+      ]
+    }
+  }
+}

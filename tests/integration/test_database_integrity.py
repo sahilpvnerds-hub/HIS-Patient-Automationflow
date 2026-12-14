@@ -176,6 +176,49 @@ def test_concurrent_double_booking_only_one_succeeds():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.boundary
+def test_fifteen_simultaneous_requests_for_ten_places_never_overbook():
+    """The "10 beds, 15 patients at once" case: exactly 10 win, 5 are told the day is full."""
+    doctor = create_doctor(start=time(9, 0), end=time(11, 30))  # 10 slots
+    slots = [time(9 + m // 60, m % 60) for m in range(0, 150, 15)]
+    actor = UserFactory()
+    patients = [PatientFactory() for _ in range(15)]
+    barrier = threading.Barrier(len(patients))
+    results: list[str] = []
+
+    def take_any_free_slot(patient):
+        try:
+            barrier.wait()
+            for slot in slots:
+                try:
+                    appointment_services.book_appointment(
+                        patient=patient,
+                        doctor=doctor,
+                        appointment_date=TODAY,
+                        start_time=slot,
+                        actor=actor,
+                    )
+                except ConflictError:
+                    continue
+                results.append("booked")
+                return
+            results.append("full")
+        finally:
+            connection.close()
+
+    threads = [threading.Thread(target=take_any_free_slot, args=(p,)) for p in patients]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=60)
+    assert sorted(results) == ["booked"] * 10 + ["full"] * 5
+    booked = Appointment.objects.filter(doctor=doctor)
+    assert booked.count() == 10
+    assert sorted(booked.values_list("start_time", flat=True)) == slots  # one patient per slot
+    assert booked.values("patient").distinct().count() == 10
+
+
+@pytest.mark.django_db(transaction=True)
 def test_concurrent_duplicate_payments_only_one_succeeds():
     doctor = create_doctor()
     actor = UserFactory()

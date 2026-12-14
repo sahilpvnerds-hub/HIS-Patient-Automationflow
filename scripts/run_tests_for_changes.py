@@ -41,6 +41,8 @@ FULL_SUITE_PREFIXES = (
     "tests/helpers.py",
     "tests/factories.py",
     "tests/builders.py",
+    "tests/contract.py",
+    "tests/snapshots/",
     "requirements",
     "pytest.ini",
     "pyproject.toml",

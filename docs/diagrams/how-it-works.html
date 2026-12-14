@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How HIS Patient Flow works</title>
+<meta name="claude:search" content="Two flow diagrams explaining a hospital patient flow system. The first shows an outpatient visit moving from registration through appointment, check-in, consultation, optional lab tests, billing, payment and discharge, all controlled by one workflow engine. The second shows the CI quality pipeline: GitHub Actions checks every push and sends a QA alert e-mail when tests fail. A process diagram, architecture overview or flowchart.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, plain, an engineering explainer for a senior reviewer
+   IDEA: a printed process sheet pinned beside the ward's workstation
+   PICTURE: two hand-drawn flow diagrams, patient journey and quality pipeline
+   COLOUR and TYPE: white, ink #101418, slate lines, one warm yellow slab per figure; Manrope
+   LAYOUT: title and one-line summary, then each figure full width with its caption */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e9edf1);
+--mut:light-dark(#4d5864,#a3adb8);--line:light-dark(#5b6672,#8d98a4);--card:light-dark(#f4f6f8,#1a2027);
+--ok:light-dark(#1f7a4d,#5fd49a);--bad:light-dark(#b42318,#ff8a7a);--y:#ffd84a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1340px;margin:0 auto}
+h1{font-size:clamp(32px,4vw,46px);line-height:1.05;margin:0 0 12px;font-weight:800;text-wrap:balance}
+.lead{max-width:70ch;margin:0;color:var(--mut);font-size:17px}
+h2{font-size:22px;line-height:1.2;margin:0 0 6px;font-weight:800;text-wrap:balance}
+section{margin-top:clamp(28px,4vw,48px)}
+figure{margin:0}
+.scroll{overflow-x:auto}
+.scroll svg{display:block;width:100%;min-width:900px;height:auto;color:var(--line)}
+figcaption{color:var(--mut);margin-top:10px;max-width:80ch}
+.b{fill:var(--card);stroke:var(--line);stroke-width:1.2}
+.dash{stroke-dasharray:6 5}
+.box{fill:none;stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
+.y{fill:var(--y);stroke:#101418;stroke-width:1.2}
+.t{fill:var(--ink);font:700 13px Manrope,system-ui,sans-serif}
+.h{fill:var(--ink);font:800 15px Manrope,system-ui,sans-serif}
+.s{fill:var(--mut);font:12px Manrope,system-ui,sans-serif}
+.st{fill:var(--mut);font:600 11px ui-monospace,Consolas,monospace}
+.yt{fill:#101418}
+.ok{fill:var(--ok)}.bad{fill:var(--bad)}
+.ln{stroke:currentColor;stroke-width:1.5;fill:none}
+.lnd{stroke:currentColor;stroke-width:1.2;fill:none;stroke-dasharray:3 4}
+.stack{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--mut);margin:0;padding:0;list-style:none}
+footer{border-top:1px solid var(--card);font-size:14px}
+</style>
+</head>
+<body>
+<main class="band">
+<h1>How HIS Patient Flow works</h1>
+<p class="lead">A Django REST API moves each outpatient visit through one controlled workflow. Every code change is checked by GitHub Actions, and the QA team gets an e-mail when something breaks.</p>
+
+<section>
+<h2>Patient journey: every step passes through one workflow engine</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 1240 410" role="img" aria-label="Patient journey from registration to discharge. Every step is validated by a central workflow engine that blocks wrong-order steps and duplicates and records an audit timeline.">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+
+<path class="ln" d="M543,100 C543,45 847,45 847,100" marker-end="url(#a1)"/>
+<text class="s" x="695" y="46" text-anchor="middle">no lab tests needed</text>
+
+<g id="steps"></g>
+
+<rect class="y" x="20" y="240" width="1198" height="66" rx="8"/>
+<text class="h yt" x="619" y="267" text-anchor="middle">Central workflow engine</text>
+<text class="s yt" x="619" y="290" text-anchor="middle">checks every move against the allowed path · runs each step in one database transaction · writes an audit entry</text>
+
+<line class="ln" x1="213" y1="306" x2="213" y2="338" marker-end="url(#a1)"/>
+<line class="ln" x1="619" y1="306" x2="619" y2="338" marker-end="url(#a1)"/>
+<line class="ln" x1="1025" y1="306" x2="1025" y2="338" marker-end="url(#a1)"/>
+<rect class="b" x="20" y="340" width="386" height="52" rx="8"/>
+<text class="t" x="213" y="371" text-anchor="middle">Wrong order (e.g. bill before consult) → blocked, 409</text>
+<rect class="b" x="426" y="340" width="386" height="52" rx="8"/>
+<text class="t" x="619" y="371" text-anchor="middle">Duplicate patient, slot, invoice or payment → blocked</text>
+<rect class="b" x="832" y="340" width="386" height="52" rx="8"/>
+<text class="t" x="1025" y="371" text-anchor="middle">Every step saved to the visit's audit timeline</text>
+</svg>
+</div>
+<figcaption>Each appointment opens a visit. The visit can only move along the allowed path: lab tests are optional, and discharge needs payment first. Each role sees only its own actions and patients.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2>Quality pipeline: every push is tested, and failures e-mail the QA team</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 1240 650" role="img" aria-label="A developer push triggers GitHub Actions: code quality, automated tests and a Docker build. If all pass the pull request is ready for human review. If any fail, merging is blocked and the notify job e-mails a de-duplicated QA alert through SMTP.">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+
+<rect class="b" x="20" y="165" width="150" height="70" rx="8"/>
+<text class="t" x="95" y="194" text-anchor="middle">Developer</text>
+<text class="s" x="95" y="214" text-anchor="middle">push or pull request</text>
+<line class="ln" x1="170" y1="200" x2="198" y2="200" marker-end="url(#a2)"/>
+
+<rect class="box" x="200" y="40" width="400" height="440" rx="10"/>
+<text class="h" x="224" y="68">GitHub Actions · django-ci.yml</text>
+
+<rect class="b" x="224" y="86" width="352" height="110" rx="8"/>
+<text class="t" x="240" y="112">Code quality</text>
+<text class="s" x="240" y="136">Django system check · migrations check</text>
+<text class="s" x="240" y="156">Ruff lint · Black format · Bandit security scan</text>
+<text class="s" x="240" y="176">OpenAPI schema validation</text>
+
+<rect class="b" x="224" y="212" width="352" height="130" rx="8"/>
+<text class="t" x="240" y="238">Automated tests on PostgreSQL 16</text>
+<text class="s" x="240" y="262">API and functional · workflow · integration</text>
+<text class="s" x="240" y="282">Security · unit tests (508 in total)</text>
+<text class="s" x="240" y="302">Coverage must stay at 85 % or more</text>
+<text class="s" x="240" y="322">Per-test failure notes on the pull request</text>
+
+<rect class="b" x="224" y="358" width="352" height="100" rx="8"/>
+<text class="t" x="240" y="384">Docker image build</text>
+<text class="s" x="240" y="408">Builds the image to prove it works</text>
+<text class="s" x="240" y="428">Never pushed or deployed automatically</text>
+
+<line class="ln" x1="576" y1="141" x2="615" y2="196" marker-end="url(#a2)"/>
+<line class="ln" x1="576" y1="277" x2="615" y2="204" marker-end="url(#a2)"/>
+<line class="ln" x1="576" y1="408" x2="615" y2="206" marker-end="url(#a2)"/>
+
+<polygon class="b" points="672,154 727,200 672,246 617,200"/>
+<text class="t" x="672" y="196" text-anchor="middle">All checks</text>
+<text class="t" x="672" y="213" text-anchor="middle">passed?</text>
+
+<path class="ln" d="M672,154 V105 H778" marker-end="url(#a2)"/>
+<text class="t ok" x="682" y="128">yes</text>
+<rect class="b" x="780" y="60" width="438" height="90" rx="8"/>
+<text class="t ok" x="800" y="88">Green build, ready for review</text>
+<text class="s" x="800" y="111">Merging still needs one human approval</text>
+<text class="s" x="800" y="131">No automatic deployment to production</text>
+
+<line class="ln" x1="727" y1="200" x2="778" y2="200" marker-end="url(#a2)"/>
+<text class="t bad" x="742" y="192">no</text>
+<rect class="b" x="780" y="170" width="438" height="60" rx="8"/>
+<text class="t bad" x="800" y="195">Red build, merge blocked</text>
+<text class="s" x="800" y="215">Failing tests are listed on the pull request and in the run summary</text>
+<line class="ln" x1="999" y1="230" x2="999" y2="260" marker-end="url(#a2)"/>
+
+<rect class="box" x="780" y="262" width="438" height="368" rx="10"/>
+<text class="h" x="800" y="288">Notify job: QA e-mail alert</text>
+<rect class="b" x="800" y="300" width="398" height="58" rx="8"/>
+<text class="t" x="816" y="323">Build the alert</text>
+<text class="s" x="816" y="344">module · test case · error · branch · commit · developer</text>
+<line class="ln" x1="999" y1="358" x2="999" y2="376" marker-end="url(#a2)"/>
+<rect class="b" x="800" y="378" width="398" height="58" rx="8"/>
+<text class="t" x="816" y="401">Same failure already e-mailed in the last 24 h?</text>
+<text class="s" x="816" y="422">yes → skip, so the team is not spammed · no → send</text>
+<line class="ln" x1="999" y1="436" x2="999" y2="454" marker-end="url(#a2)"/>
+<rect class="b" x="800" y="456" width="398" height="58" rx="8"/>
+<text class="t" x="816" y="479">Send through SMTP (Gmail)</text>
+<text class="s" x="816" y="500">password kept only in GitHub Secrets, never in code</text>
+<line class="ln" x1="999" y1="514" x2="999" y2="532" marker-end="url(#a2)"/>
+<rect class="y" x="800" y="534" width="398" height="78" rx="8"/>
+<text class="t yt" x="816" y="558">QA team inbox</text>
+<text class="s yt" x="816" y="580">[HIS QA ALERT] Automated Testing Failed</text>
+<text class="s yt" x="816" y="598">- Appointment Management Module</text>
+
+<line class="ln" x1="400" y1="480" x2="400" y2="538" marker-end="url(#a2)"/>
+<text class="s" x="412" y="514">test results</text>
+<rect class="b" x="200" y="540" width="400" height="72" rx="8"/>
+<text class="t" x="220" y="568">QA dashboard (/qa/)</text>
+<text class="s" x="220" y="592">pass rate · coverage · failures · alert history</text>
+</svg>
+</div>
+<figcaption>The same checks run locally with <code>python scripts/run_qa.py</code>. The module name in the subject comes from the failing test, for example Appointment Management or Billing &amp; Payment.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2>Built with</h2>
+<ul class="stack">
+<li>Python 3.12 · Django 5.2</li><li>Django REST Framework</li><li>PostgreSQL 16</li><li>JWT login + role-based access</li>
+<li>Swagger / OpenAPI</li><li>Pytest + Coverage</li><li>Ruff · Black · Bandit</li><li>GitHub Actions</li><li>Docker</li><li>SMTP e-mail alerts</li>
+</ul>
+</section>
+</main>
+<footer class="band"><p class="s" style="margin:0;color:var(--mut)">All patient data in this project is fictitious sample data.</p></footer>
+<script>
+{
+  const steps = [
+    ["Registration", "Reception", ["patient record"]],
+    ["Appointment", "Reception", ["SCHEDULED"]],
+    ["Check-in", "Reception / Nurse", ["CHECKED_IN"]],
+    ["Consultation", "Doctor", ["IN_CONSULTATION", "→ COMPLETED"]],
+    ["Lab tests", "Lab technician", ["LAB_PENDING", "→ LAB_COMPLETED"], true],
+    ["Billing", "Billing clerk", ["BILLED"]],
+    ["Payment", "Billing clerk", ["PAID"]],
+    ["Discharge", "Doctor", ["DISCHARGED"]],
+  ];
+  const g = document.getElementById("steps");
+  g.innerHTML = steps.map(([title, role, stages, optional], i) => {
+    const x = 20 + i * 152, cx = x + 67;
+    const arrow = i < steps.length - 1
+      ? `<line class="ln" x1="${x + 134}" y1="132" x2="${x + 150}" y2="132" marker-end="url(#a1)"/>` : "";
+    const st = stages.map((s, k) =>
+      `<text class="st" x="${cx}" y="${186 + k * 15}" text-anchor="middle">${s}</text>`).join("");
+    return `<rect class="b${optional ? " dash" : ""}" x="${x}" y="100" width="134" height="64" rx="8"/>
+      <text class="t" x="${cx}" y="127" text-anchor="middle">${title}</text>
+      <text class="s" x="${cx}" y="147" text-anchor="middle">${role}</text>${st}
+      <line class="lnd" x1="${cx}" y1="${stages.length > 1 ? 212 : 196}" x2="${cx}" y2="238"/>${arrow}`;
+  }).join("");
+}
+</script>
+</body>
+</html>

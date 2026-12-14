@@ -371,8 +371,21 @@ python scripts/run_tests_for_changes.py  # only tests for files changed vs origi
 | Integration | `tests/integration/` | **transaction rollback** at every multi-step operation, DB constraints, **real concurrent double-booking / double-payment** (threads + row locks) |
 | Security | `tests/security/` | missing/invalid/expired/tampered/`alg=none`/blacklisted tokens, role matrix, cross-patient isolation, SQL-injection/XSS input, XML bomb/XXE upload, error leakage, headers, throttling |
 | Unit | `tests/unit/` | state machine, money rounding, validators, QA parsing/reporting/dedup, SMTP delivery to an in-process SMTP server, management commands |
+| API contract | `tests/api/test_api_contract.py` | every endpoint, field, **required flag** and enum value against `tests/snapshots/api_contract.json`; `{}` to every create endpoint must list exactly the required fields |
+| Capacity | `tests/api/test_appointment_capacity.py` + integration | 10 places / 10 patients → 11th refused (409); cancellation frees exactly one; 15 simultaneous requests for 10 places → exactly 10 booked |
+| Boundary values | `tests/api/test_boundary_values.py` | min−1 / min / max / max+1, 0, negative, huge (10²⁰), wrong type and empty for names, mobile, DOB, vitals, prescription and invoice quantities, prices, payments, discounts, booking window, pagination, IDs |
 
-Markers: `unit api functional integration workflow security critical`.
+**Changing the API on purpose.** If you make a field required, remove a field or an enum value,
+or change an endpoint, `test_api_contract_matches_approved_snapshot` fails and lists each change
+(breaking ones marked `BREAKING`). If the change is intended, approve it and commit the snapshot
+so reviewers see it in the PR:
+
+```bash
+python scripts/update_api_contract.py --check   # list contract changes, exit 1 if any
+python scripts/update_api_contract.py           # approve: rewrite tests/snapshots/api_contract.json
+```
+
+Markers: `unit api functional integration workflow security critical contract boundary`.
 Time is frozen at Monday 2030-01-07 08:00 UTC (freezegun) so date rules are deterministic.
 
 ---
